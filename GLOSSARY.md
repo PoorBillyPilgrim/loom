@@ -27,8 +27,22 @@ _Avoid_: Deactivate, Disconnect, delete account
 ## Listening
 
 **Listen**:
-One time a Listener played a Track, at a moment in time.
+One time a Listener played a Track for 30 seconds or more, at a moment in time.
 _Avoid_: Scrobble, play, stream
+
+**Skip**:
+One time a Listener started a Track and moved on in under 30 seconds. A Skip is never counted as a Listen.
+_Avoid_: Short play, partial listen
+
+**Streaming History**:
+The file of every play Spotify sends a Listener on request. Loom's most detailed record of their Listens and Skips.
+_Avoid_: Export, data download, extended history
+
+## Conversations
+
+**Conversation**:
+A Listener asking Loom about their listening in their own words. Loom answers from their Listens and can start Explorations for them.
+_Avoid_: Chat, search, query, prompt
 
 ## Recommendations
 

@@ -6,3 +6,7 @@ Spotify's Developer Policy and Terms (effective 2025-05-15) prohibit transferrin
 
 - **Strict**: Seeds only from Last.fm/ListenBrainz history. Rejected for now because the Listener's Last.fm scrobbling began in Nov 2026, leaving almost no history to seed from.
 - **Use every Source, including ReccoBeats** (which accepts Spotify IDs). Rejected: this directly conflicts with the no-transfer rule, and ReccoBeats is a small "as is" service that appears to be built on Spotify-derived data.
+
+## Consequences
+
+ADR 0011 makes one exception: the app owner's Streaming History, which Loom's local model may read in a Conversation.
