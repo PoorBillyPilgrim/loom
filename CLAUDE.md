@@ -16,6 +16,17 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 Read `docs/spotify-api.md` before writing code that calls Spotify.
 
+## Branches and pull requests
+
+Work on issues in a branch named `<prefix>/<short-topic>`, e.g. `feat/link-listenbrainz`. The prefix sets the pull request's label, and the label sets its section in the release notes (`.github/labeler.yml`, `.github/release.yml`):
+
+- `feat/`: new behavior a listener can see
+- `fix/`: bug fixes
+- `docs/`: ADRs, glossary and other docs only
+- `chore/`: tooling, config and dependencies
+
+Group issues that make one coherent change into one branch and pull request, with a `Closes #N` line per issue. Changes reach `main` by merging the pull request, since release notes only list merged pull requests. Write the pull request title as its release-note line. Add the `breaking` label by hand when a change drops or reinterprets stored data, or needs a re-import or reconnect.
+
 ## Planning
 
 Tasks and tickets in this repo don't need to stay near ~200 changed lines (overrides the global rule). Size them by what makes one coherent, testable slice.

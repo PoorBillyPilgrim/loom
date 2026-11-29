@@ -1,0 +1,10 @@
+# Labels pull requests from their branch prefix, e.g. feat/link-listenbrainz -> enhancement
+# Add `breaking` by hand. A branch name can't say whether a change is breaking.
+enhancement:
+  - head-branch: ["^feat/"]
+
+bug:
+  - head-branch: ["^fix/"]
+
+documentation:
+  - head-branch: ["^docs/"]
