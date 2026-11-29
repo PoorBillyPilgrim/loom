@@ -1,0 +1,22 @@
+# Groups merged pull requests by label when GitHub generates release notes,
+# e.g. `gh release create v0.2.0 --generate-notes`
+changelog:
+  exclude:
+    labels:
+      - skip-release-notes
+  categories:
+    - title: Breaking changes
+      labels:
+        - breaking
+    - title: New features
+      labels:
+        - enhancement
+    - title: Bug fixes
+      labels:
+        - bug
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Other changes
+      labels:
+        - "*"
