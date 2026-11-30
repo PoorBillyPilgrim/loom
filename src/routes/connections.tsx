@@ -18,7 +18,10 @@ import {
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { isListenBrainzError, type ListenBrainzErrorCode } from "@/core/errors";
-import { connectionsQuery } from "@/queries/connections";
+import {
+  connectionsLoaderQuery,
+  connectionsQuery,
+} from "@/queries/connections";
 import { type Connections, saveListenBrainzToken } from "@/server/connections";
 import { getLoginState } from "@/server/session";
 import { LogoutButton } from "@/ui/LogoutButton";
@@ -59,8 +62,7 @@ export const Route = createFileRoute("/connections")({
     if (!loggedIn) throw redirect({ to: "/" });
   },
   loader: async ({ context }) => {
-    const result =
-      await context.queryClient.ensureQueryData(connectionsQuery());
+    const result = await context.queryClient.query(connectionsLoaderQuery());
     if (!result.ok && result.error === "not_signed_in") {
       throw redirect({ to: "/" });
     }
