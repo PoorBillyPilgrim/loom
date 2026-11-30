@@ -16,6 +16,8 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 Read `docs/spotify-api.md` before writing code that calls Spotify.
 
+Read `docs/listenbrainz-api.md` before writing code that calls ListenBrainz.
+
 ## Branches and pull requests
 
 Work on issues in a branch named `<prefix>/<short-topic>`, e.g. `feat/link-listenbrainz`. The prefix sets the pull request's label, and the label sets its section in the release notes (`.github/labeler.yml`, `.github/release.yml`):

@@ -4,7 +4,11 @@ export type LoomErrorCode =
   | "spotify_needs_reconnect"
   | "spotify_quota_exceeded"
   | "spotify_rate_limited"
-  | "spotify_unavailable";
+  | "spotify_unavailable"
+  | "listenbrainz_token_invalid"
+  | "listenbrainz_account_taken"
+  | "listenbrainz_rate_limited"
+  | "listenbrainz_unavailable";
 
 /** An error the Listener should see a plain message for */
 export class LoomError extends Error {
@@ -27,4 +31,15 @@ export async function toResult<T>(run: () => Promise<T>): Promise<Result<T>> {
     if (error instanceof LoomError) return { ok: false, error: error.code };
     throw error;
   }
+}
+
+export type ListenBrainzErrorCode = Extract<
+  LoomErrorCode,
+  `listenbrainz_${string}`
+>;
+
+export function isListenBrainzError(
+  code: LoomErrorCode,
+): code is ListenBrainzErrorCode {
+  return code.startsWith("listenbrainz_");
 }

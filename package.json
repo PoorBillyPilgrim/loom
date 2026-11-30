@@ -7,7 +7,7 @@
     "dev": "vite dev --host 127.0.0.1 --port 8787 --strictPort",
     "generate-routes": "vite build",
     "build": "vite build",
-    "preview": "npm run build && vite preview",
+    "preview": "npm run build && vite preview --host 127.0.0.1 --port 8787 --strictPort",
     "deploy": "npm run build && wrangler deploy",
     "cf-typegen": "wrangler types",
     "test": "vitest run",

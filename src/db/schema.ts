@@ -18,7 +18,7 @@ export const connections = sqliteTable(
     listenerId: text("listener_id")
       .notNull()
       .references(() => listeners.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["spotify"] }).notNull(),
+    kind: text("kind", { enum: ["spotify", "listenbrainz"] }).notNull(),
     externalAccountId: text("external_account_id").notNull(),
     // Null once Spotify's 6-month authorization runs out; the Listener must reconnect
     accessTokenEnc: text("access_token_enc"),
