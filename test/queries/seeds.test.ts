@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { LoomErrorCode, Result } from "@/core/errors";
 import type { Seed } from "@/core/seeds";
 import { seedCandidatesQuery, seedsStaleTime } from "@/queries/seeds";
+import { countedQuery, settle } from "../helpers/queries";
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
@@ -30,23 +31,10 @@ function browserQueryClient() {
   return client;
 }
 
-/** The Seeds query with each call to Spotify counted instead of made */
-function countedSeedsQuery(answer: () => Promise<Result<Seed[]>>) {
-  const counter = { calls: 0 };
-  const options = {
-    ...seedCandidatesQuery("big thief"),
-    queryFn: () => {
-      counter.calls += 1;
-      return answer();
-    },
-  };
-  return { counter, options };
-}
+const bigThief = () => seedCandidatesQuery("big thief");
 
 const quotaExceeded = (): Promise<Result<Seed[]>> =>
   Promise.resolve({ ok: false, error: "spotify_quota_exceeded" });
-
-const settle = () => new Promise(resolve => setTimeout(resolve, 10));
 
 afterEach(() => {
   for (const client of clients) client.unmount();
@@ -95,8 +83,8 @@ describe("Seed candidates query", () => {
 describe("Seed candidates query refetching", () => {
   it("doesn't fetch again when Explore mounts after its loader fetched", async () => {
     const client = browserQueryClient();
-    const { counter, options } = countedSeedsQuery(quotaExceeded);
-    await client.fetchQuery(options);
+    const { counter, options } = countedQuery(bigThief(), quotaExceeded);
+    await client.query(options);
 
     const unsubscribe = new QueryObserver(client, options).subscribe(() => {});
     await settle();
@@ -107,8 +95,8 @@ describe("Seed candidates query refetching", () => {
 
   it("doesn't fetch again when the Listener comes back to the tab", async () => {
     const client = browserQueryClient();
-    const { counter, options } = countedSeedsQuery(quotaExceeded);
-    await client.fetchQuery(options);
+    const { counter, options } = countedQuery(bigThief(), quotaExceeded);
+    await client.query(options);
     const unsubscribe = new QueryObserver(client, {
       ...options,
       refetchOnMount: false,
@@ -124,7 +112,7 @@ describe("Seed candidates query refetching", () => {
 
   it("doesn't retry an unexpected failure", async () => {
     const client = browserQueryClient();
-    const { counter, options } = countedSeedsQuery(() =>
+    const { counter, options } = countedQuery(bigThief(), () =>
       Promise.reject(new Error("Spotify answered 404 to GET /search")),
     );
     const observer = new QueryObserver(client, options);

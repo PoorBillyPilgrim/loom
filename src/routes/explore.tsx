@@ -90,11 +90,8 @@ export const Route = createFileRoute("/explore")({
     const { loggedIn } = await getLoginState();
     if (!loggedIn) throw redirect({ to: "/" });
   },
-  // fetchQuery reuses fresh Seeds but refetches a cached error
   loader: async ({ context, deps }) => {
-    const result = await context.queryClient.fetchQuery(
-      seedCandidatesQuery(deps.q),
-    );
+    const result = await context.queryClient.query(seedCandidatesQuery(deps.q));
     if (!result.ok && result.error === "not_signed_in") {
       throw redirect({ to: "/" });
     }

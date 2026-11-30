@@ -8,3 +8,8 @@ export function connectionsQuery() {
     retry: false,
   });
 }
+
+// Show cached Connections right away. The Connections page refreshes them in the background
+export function connectionsLoaderQuery() {
+  return queryOptions({ ...connectionsQuery(), staleTime: "static" });
+}
