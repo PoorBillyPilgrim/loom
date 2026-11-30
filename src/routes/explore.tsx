@@ -13,10 +13,14 @@ import {
   Title,
 } from "@mantine/core";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { type } from "arktype";
 import type { ReactNode } from "react";
-import type { LoomErrorCode } from "@/core/errors";
+import {
+  isListenBrainzError,
+  type ListenBrainzErrorCode,
+  type LoomErrorCode,
+} from "@/core/errors";
 import type { Seed } from "@/core/seeds";
 import { seedCandidatesQuery } from "@/queries/seeds";
 import { getLoginState } from "@/server/session";
@@ -36,7 +40,11 @@ const SPOTIFY_MESSAGES: Record<string, { color: string; text: string }> = {
   failed: { color: "red", text: "Connecting Spotify failed. Try again." },
 };
 
-const SEED_ERRORS: Record<LoomErrorCode, ReactNode> = {
+// Seeds come from Spotify, so ListenBrainz errors never reach Explore yet
+const SEED_ERRORS: Record<
+  Exclude<LoomErrorCode, ListenBrainzErrorCode>,
+  ReactNode
+> = {
   not_signed_in: (
     <Alert color="red">You've been signed out. Sign in again.</Alert>
   ),
@@ -70,6 +78,10 @@ const SEED_ERRORS: Record<LoomErrorCode, ReactNode> = {
     <Alert color="red">Spotify isn't responding. Try again later.</Alert>
   ),
 };
+
+const SEEDS_FAILED = (
+  <Alert color="red">Loading Seeds failed. Try again.</Alert>
+);
 
 export const Route = createFileRoute("/explore")({
   validateSearch: type({ "spotify?": "string", "q?": "string" }),
@@ -123,7 +135,12 @@ function Explore() {
       <Stack gap="md">
         <Group justify="space-between">
           <Title order={1}>Explore</Title>
-          <LogoutButton />
+          <Group>
+            <Button component={Link} to="/connections" variant="default">
+              Connections
+            </Button>
+            <LogoutButton />
+          </Group>
         </Group>
         {message && <Alert color={message.color}>{message.text}</Alert>}
         {result.ok ? (
@@ -131,6 +148,8 @@ function Explore() {
             <SeedSearch q={q} />
             <SeedList seeds={result.value} q={q?.trim()} />
           </>
+        ) : isListenBrainzError(result.error) ? (
+          SEEDS_FAILED
         ) : (
           SEED_ERRORS[result.error]
         )}

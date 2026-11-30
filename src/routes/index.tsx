@@ -46,6 +46,9 @@ function Home() {
             <Button component={Link} to="/explore">
               Explore
             </Button>
+            <Button component={Link} to="/connections" variant="default">
+              Connections
+            </Button>
             <LogoutButton />
           </Group>
         ) : (
