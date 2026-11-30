@@ -8,6 +8,10 @@ Loom shows a Listener their listening habits and gathers music recommendations f
 A person invited to Loom who signs in with their Google account. Loom has at most 25.
 _Avoid_: User, account, member
 
+**Owner**:
+The Listener who runs Loom on their own Mac. Some things, e.g. Streaming History, are only for the Owner.
+_Avoid_: App owner, admin, maintainer
+
 **Invite**:
 An email address allowed to sign in to Loom. Only Invited people can become Listeners.
 _Avoid_: Allowlist, whitelist, signup
