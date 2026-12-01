@@ -18,6 +18,7 @@ import {
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { isListenBrainzError, type ListenBrainzErrorCode } from "@/core/errors";
+import { MESSAGES } from "@/core/messages";
 import {
   connectionsLoaderQuery,
   connectionsQuery,
@@ -45,10 +46,13 @@ const CONNECT_ERRORS: Record<ListenBrainzErrorCode, ReactNode> = {
     </Alert>
   ),
   listenbrainz_rate_limited: (
-    <Alert color="red">ListenBrainz is busy. Try again in a minute.</Alert>
+    <Alert color="red">{MESSAGES.listenbrainz_rate_limited}</Alert>
   ),
   listenbrainz_unavailable: (
-    <Alert color="red">ListenBrainz isn't responding. Try again later.</Alert>
+    <Alert color="red">{MESSAGES.listenbrainz_unavailable}</Alert>
+  ),
+  listenbrainz_not_connected: (
+    <Alert color="yellow">{MESSAGES.listenbrainz_not_connected}</Alert>
   ),
 };
 

@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "npm run build && vite preview --host 127.0.0.1 --port 8787 --strictPort",
     "deploy": "npm run build && wrangler deploy",
-    "cf-typegen": "wrangler types",
+    "cf-typegen": "wrangler types --strict-vars=false",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
