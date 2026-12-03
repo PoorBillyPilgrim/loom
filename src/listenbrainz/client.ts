@@ -5,11 +5,12 @@ export const LISTENBRAINZ_API_URL = "https://api.listenbrainz.org";
 // ListenBrainz may block requests that don't say how to contact the app's maintainer
 const USER_AGENT = `Loom/${version} ( https://github.com/PoorBillyPilgrim/loom )`;
 
+/** The JSON body, or null for 204 No Content, e.g. stats ListenBrainz hasn't computed yet */
 export async function listenBrainzGet<T>(
   path: string,
   token: string,
   params: Record<string, string> = {},
-): Promise<T> {
+): Promise<T | null> {
   const url = new URL(`${LISTENBRAINZ_API_URL}${path}`);
   url.search = new URLSearchParams(params).toString();
 
@@ -27,6 +28,7 @@ export async function listenBrainzGet<T>(
   if (!response.ok) {
     throw new Error(`ListenBrainz answered ${response.status} to GET ${path}`);
   }
+  if (response.status === 204) return null;
   return response.json<T>();
 }
 
@@ -36,9 +38,11 @@ type TokenValidation = { valid: boolean; user_name?: string };
 export async function validateToken(
   token: string,
 ): Promise<{ username: string } | null> {
-  const { valid, user_name } = await listenBrainzGet<TokenValidation>(
+  const validation = await listenBrainzGet<TokenValidation>(
     "/1/validate-token",
     token,
   );
-  return valid && user_name ? { username: user_name } : null;
+  return validation?.valid && validation.user_name
+    ? { username: validation.user_name }
+    : null;
 }

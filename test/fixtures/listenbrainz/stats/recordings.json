@@ -1,0 +1,42 @@
+{
+  "payload": {
+    "count": 2,
+    "from_ts": 1764547200,
+    "last_updated": 1795996800,
+    "offset": 0,
+    "range": "year",
+    "recordings": [
+      {
+        "artist_mbids": [
+          "f2f1f2a5-31c5-4ba1-a6d2-3e2b8b5b6a01"
+        ],
+        "artist_name": "Big Thief",
+        "artists": [
+          {
+            "artist_credit_name": "Big Thief",
+            "artist_mbid": "f2f1f2a5-31c5-4ba1-a6d2-3e2b8b5b6a01",
+            "join_phrase": ""
+          }
+        ],
+        "caa_id": 41234567890,
+        "caa_release_mbid": "8a1c2d3e-4f50-4a6b-9c7d-0e1f2a3b4c5d",
+        "listen_count": 12,
+        "recording_mbid": "9c8b7a6d-5e4f-4321-8a9b-0c1d2e3f4a5b",
+        "release_mbid": "8a1c2d3e-4f50-4a6b-9c7d-0e1f2a3b4c5d",
+        "release_name": "Dragon New Warm Mountain I Believe in You",
+        "track_name": "Change"
+      },
+      {
+        "artist_mbids": [],
+        "artist_name": "Wednesday",
+        "listen_count": 9,
+        "release_mbid": "",
+        "release_name": "Rat Saw God",
+        "track_name": "Bull Believer"
+      }
+    ],
+    "to_ts": 1795996800,
+    "total_recording_count": 2,
+    "user_id": "loom-listener"
+  }
+}

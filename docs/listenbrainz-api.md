@@ -24,6 +24,29 @@ A 429 means the rate limit was hit. Every response carries `X-RateLimit-Limit`, 
 
 Loom doesn't retry a 429 while the Listener waits. It shows "ListenBrainz is busy. Try again in a minute." A 5xx or a failed request shows "ListenBrainz isn't responding. Try again later."
 
+## Stats
+
+`ask()`'s tools read a Listener's top Artists, Albums and Tracks from ListenBrainz's precomputed stats. See `src/listenbrainz/stats.ts`. Checked live on 2026-11-30:
+
+- `GET /1/stats/user/{user_name}/artists`, `/release-groups` (Loom's Albums) and `/recordings` (Loom's Tracks). Loom sends `range` and `count=25`. `offset` exists but Loom doesn't use it.
+- They're public, so no token is needed. Loom sends the Listener's token anyway.
+- `range` is one of `this_week`, `this_month`, `this_year`, `week`, `month`, `quarter`, `year`, `half_yearly`, `all_time` (the default). ListenBrainz works out the dates itself: the `this_` ranges are the period so far, and the others are the last complete one. Any other value is a 400 `{"code":400,"error":"Invalid range: nope"}`.
+- **204 with an empty body** means ListenBrainz hasn't computed that range's stats yet. It isn't an error. Loom tells the model "no stats yet".
+- 404 means the user doesn't exist.
+
+The body is `{ "payload": { … } }`, with `count`, `offset`, `range`, `from_ts`, `to_ts`, `last_updated`, `user_id` and a total, e.g. `total_artist_count`, plus one list:
+
+| Endpoint         | List             | Name                 | MBID                           | Also                                                                                                                               |
+| ---------------- | ---------------- | -------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `artists`        | `artists`        | `artist_name`        | `artist_mbid`, optional        |                                                                                                                                    |
+| `release-groups` | `release_groups` | `release_group_name` | `release_group_mbid`, optional | `artist_name`, `artist_mbids`, `artists`, `caa_id`, `caa_release_mbid`                                                             |
+| `recordings`     | `recordings`     | `track_name`         | `recording_mbid`, optional     | `artist_name`, `artist_mbids` (may be `[]`), `artists`, `release_name`, `release_mbid` (may be `""`), `caa_id`, `caa_release_mbid` |
+
+Every row has `listen_count`.
+
+- **Artist rows have a single `artist_mbid`**, not the `artist_mbids` list that Albums and Tracks carry.
+- Any MBID can be missing when ListenBrainz couldn't match the listen. Loom sends `null` then.
+
 ## Recording fixtures
 
 Fixtures live in `test/fixtures/listenbrainz/`. Never commit a token: send it only in the header, and check that the response doesn't echo it.

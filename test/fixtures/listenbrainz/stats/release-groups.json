@@ -1,0 +1,47 @@
+{
+  "payload": {
+    "count": 2,
+    "from_ts": 1764547200,
+    "last_updated": 1795996800,
+    "offset": 0,
+    "range": "year",
+    "release_groups": [
+      {
+        "artist_mbids": [
+          "f2f1f2a5-31c5-4ba1-a6d2-3e2b8b5b6a01"
+        ],
+        "artist_name": "Big Thief",
+        "artists": [
+          {
+            "artist_credit_name": "Big Thief",
+            "artist_mbid": "f2f1f2a5-31c5-4ba1-a6d2-3e2b8b5b6a01",
+            "join_phrase": ""
+          }
+        ],
+        "caa_id": 41234567890,
+        "caa_release_mbid": "8a1c2d3e-4f50-4a6b-9c7d-0e1f2a3b4c5d",
+        "listen_count": 44,
+        "release_group_mbid": "1b2c3d4e-5f60-4718-8293-a4b5c6d7e8f9",
+        "release_group_name": "Dragon New Warm Mountain I Believe in You"
+      },
+      {
+        "artist_mbids": [
+          "4c3d5a7e-9b2f-4e61-8d0a-7f1e2c3b4a52"
+        ],
+        "artist_name": "Adrianne Lenker",
+        "artists": [
+          {
+            "artist_credit_name": "Adrianne Lenker",
+            "artist_mbid": "4c3d5a7e-9b2f-4e61-8d0a-7f1e2c3b4a52",
+            "join_phrase": ""
+          }
+        ],
+        "listen_count": 27,
+        "release_group_name": "Bright Future"
+      }
+    ],
+    "to_ts": 1795996800,
+    "total_release_group_count": 2,
+    "user_id": "loom-listener"
+  }
+}

@@ -5,9 +5,11 @@ import { ask } from "@/core/ask";
 import { connectListenBrainz } from "@/core/connections";
 import type { LoomContext } from "@/core/context";
 import { LoomError } from "@/core/errors";
-import { MESSAGES } from "@/core/messages";
+import { COULDNT_ANSWER, MESSAGES } from "@/core/messages";
 import { getDb } from "@/db/client";
 import artistStats from "../fixtures/listenbrainz/stats/artists.json";
+import recordingStats from "../fixtures/listenbrainz/stats/recordings.json";
+import releaseGroupStats from "../fixtures/listenbrainz/stats/release-groups.json";
 import validToken from "../fixtures/listenbrainz/validate-token-valid.json";
 import noToolCall from "../fixtures/ollama/no-tool-call/1.json";
 import oneToolCall1 from "../fixtures/ollama/one-tool-call/1.json";
@@ -66,11 +68,18 @@ function context(listenerId = "alice", overrides: Partial<Env> = {}) {
   } satisfies LoomContext;
 }
 
-function listenBrainzServesStats(body: object) {
+const STATS = {
+  artists: artistStats,
+  "release-groups": releaseGroupStats,
+  recordings: recordingStats,
+};
+
+/** ListenBrainz answers the nth stats request with responses[n], or else with the recorded stats */
+function listenBrainzServesStats(responses: (() => Response)[] = []) {
   network.use(
     http.get(
-      "https://api.listenbrainz.org/1/stats/user/:username/artists",
-      ({ request }) => {
+      "https://api.listenbrainz.org/1/stats/user/:username/:stat",
+      ({ request, params }) => {
         const url = new URL(request.url);
         statsRequests.push({
           path: url.pathname,
@@ -78,10 +87,23 @@ function listenBrainzServesStats(body: object) {
           count: url.searchParams.get("count"),
           authorization: request.headers.get("Authorization"),
         });
-        return HttpResponse.json(body);
+        const respond = responses[statsRequests.length - 1];
+        return respond
+          ? respond()
+          : HttpResponse.json(STATS[params.stat as keyof typeof STATS]);
       },
     ),
   );
+}
+
+/** An edited copy of a recorded tool-call reply, asking for other calls */
+function askingFor(...calls: { name: string; arguments: unknown }[]) {
+  const reply = structuredClone(oneToolCall1);
+  reply.message.tool_calls = calls.map((call, index) => ({
+    id: `call_${index}`,
+    function: { index, name: call.name, arguments: call.arguments },
+  })) as typeof reply.message.tool_calls;
+  return reply;
 }
 
 function toolMessages(request: OllamaRequest) {
@@ -98,7 +120,7 @@ beforeEach(async () => {
     ),
   );
   await connectListenBrainz(context("alice"), TOKEN);
-  listenBrainzServesStats(artistStats);
+  listenBrainzServesStats();
 });
 
 describe("Asking without a tool call", () => {
@@ -205,6 +227,22 @@ describe("Asking with tool calls", () => {
         count: "25",
         authorization: `Token ${TOKEN}`,
       },
+    ]);
+  });
+
+  it("escapes the ListenBrainz username in the stats path", async () => {
+    network.use(
+      http.get("https://api.listenbrainz.org/1/validate-token", () =>
+        HttpResponse.json({ ...validToken, user_name: "loom/listener" }),
+      ),
+    );
+    await connectListenBrainz(context("bob"), TOKEN);
+    ollamaReplies([oneToolCall1, oneToolCall2]);
+
+    await ask(context("bob"), [QUESTION], TIME_ZONE);
+
+    expect(statsRequests.map(request => request.path)).toEqual([
+      "/1/stats/user/loom%2Flistener/artists",
     ]);
   });
 
@@ -355,5 +393,344 @@ describe("Privacy (ADR 0011)", () => {
     expect(sent).not.toContain("spotify-access-token");
     expect(sent).not.toContain("spotify-refresh-token");
     expect(sent).not.toContain(TOKEN);
+  });
+});
+
+describe("Top Albums and Tracks", () => {
+  it("returns the Listener's top Albums as ListenBrainz release groups", async () => {
+    ollamaReplies([
+      askingFor({ name: "top_albums", arguments: { range: "year" } }),
+      oneToolCall2,
+    ]);
+
+    const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(statsRequests).toEqual([
+      {
+        path: `/1/stats/user/${USERNAME}/release-groups`,
+        range: "year",
+        count: "25",
+        authorization: `Token ${TOKEN}`,
+      },
+    ]);
+    expect(result.toolCalls).toEqual([
+      {
+        name: "top_albums",
+        arguments: { range: "year" },
+        rows: [
+          {
+            name: "Dragon New Warm Mountain I Believe in You",
+            artistName: "Big Thief",
+            mbid: "1b2c3d4e-5f60-4718-8293-a4b5c6d7e8f9",
+            listenCount: 44,
+          },
+          {
+            name: "Bright Future",
+            artistName: "Adrianne Lenker",
+            mbid: null,
+            listenCount: 27,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("returns the Listener's top Tracks as ListenBrainz recordings", async () => {
+    ollamaReplies([
+      askingFor({ name: "top_tracks", arguments: { range: "year" } }),
+      oneToolCall2,
+    ]);
+
+    const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(statsRequests).toEqual([
+      {
+        path: `/1/stats/user/${USERNAME}/recordings`,
+        range: "year",
+        count: "25",
+        authorization: `Token ${TOKEN}`,
+      },
+    ]);
+    expect(result.toolCalls).toEqual([
+      {
+        name: "top_tracks",
+        arguments: { range: "year" },
+        rows: [
+          {
+            name: "Change",
+            artistName: "Big Thief",
+            mbid: "9c8b7a6d-5e4f-4321-8a9b-0c1d2e3f4a5b",
+            listenCount: 12,
+          },
+          {
+            name: "Bull Believer",
+            artistName: "Wednesday",
+            mbid: null,
+            listenCount: 9,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("runs every tool the model asks for in one reply, in order, as one round", async () => {
+    const requests = ollamaReplies([
+      askingFor(
+        { name: "top_artists", arguments: { range: "this_month" } },
+        { name: "top_tracks", arguments: { range: "this_month" } },
+      ),
+      oneToolCall2,
+    ]);
+
+    const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(requests).toHaveLength(2);
+    expect(toolMessages(requests[1]).map(message => message.tool_name)).toEqual(
+      ["top_artists", "top_tracks"],
+    );
+    expect(result.toolCalls.map(call => call.name)).toEqual([
+      "top_artists",
+      "top_tracks",
+    ]);
+    expect(result.toolCalls[1].rows).toHaveLength(2);
+  });
+
+  it.each([
+    ["top_artists", "artists", "artist_name"],
+    ["top_albums", "release_groups", "release_group_name"],
+    ["top_tracks", "recordings", "track_name"],
+  ] as const)("%s returns at most 25 rows", async (tool, list, nameField) => {
+    listenBrainzServesStats([
+      () =>
+        HttpResponse.json({
+          payload: {
+            [list]: Array.from({ length: 30 }, (_, index) => ({
+              // For artists, the row's own name replaces this one
+              artist_name: "Big Thief",
+              [nameField]: `Row ${index + 1}`,
+              listen_count: 30 - index,
+            })),
+          },
+        }),
+    ]);
+    const requests = ollamaReplies([
+      askingFor({ name: tool, arguments: { range: "all_time" } }),
+      oneToolCall2,
+    ]);
+
+    const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(result.toolCalls[0].rows).toHaveLength(25);
+    expect(result.toolCalls[0].rows[24]).toMatchObject({
+      name: "Row 25",
+      listenCount: 6,
+    });
+    const [toolMessage] = toolMessages(requests[1]);
+    expect(JSON.parse(toolMessage.content)).toHaveLength(25);
+  });
+});
+
+describe("When ListenBrainz hasn't computed stats yet", () => {
+  it("tells the model there are no stats yet and carries on", async () => {
+    listenBrainzServesStats([() => new HttpResponse(null, { status: 204 })]);
+    const requests = ollamaReplies([oneToolCall1, oneToolCall2]);
+
+    const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(toolMessages(requests[1])).toEqual([
+      { role: "tool", tool_name: "top_artists", content: "no stats yet" },
+    ]);
+    expect(result.toolCalls).toEqual([
+      {
+        name: "top_artists",
+        arguments: { range: "this_month" },
+        rows: [],
+        problem: "no_stats_yet",
+      },
+    ]);
+    expect(result.answer).toBe(oneToolCall2.message.content);
+  });
+});
+
+describe("When ListenBrainz fails during a Conversation", () => {
+  it.each([
+    [
+      "is rate limited",
+      () => new HttpResponse(null, { status: 429 }),
+      MESSAGES.listenbrainz_rate_limited,
+    ],
+    [
+      "answers 503",
+      () => new HttpResponse(null, { status: 503 }),
+      MESSAGES.listenbrainz_unavailable,
+    ],
+    [
+      "can't be reached",
+      () => HttpResponse.error(),
+      MESSAGES.listenbrainz_unavailable,
+    ],
+  ])(
+    "stops with a plain message when ListenBrainz %s, keeping earlier tool calls",
+    async (_, failure, message) => {
+      listenBrainzServesStats([() => HttpResponse.json(artistStats), failure]);
+      const requests = ollamaReplies([
+        twoToolCalls1,
+        twoToolCalls2,
+        twoToolCalls3,
+      ]);
+
+      const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+      expect(result.answer).toBe(message);
+      expect(result.toolCalls).toEqual([
+        {
+          name: "top_artists",
+          arguments: { range: "this_month" },
+          rows: ARTIST_ROWS,
+        },
+      ]);
+      expect(requests).toHaveLength(2);
+    },
+  );
+});
+
+describe("When the model asks for something Loom can't run", () => {
+  const unknownTool = {
+    name: "top_genres",
+    arguments: { range: "this_month" },
+  };
+  const invalidArguments = [
+    ["a range ListenBrainz doesn't have", { range: "last_decade" }],
+    ["no range", {}],
+    ["arguments that aren't JSON", '{"range": "this_mon'],
+  ] as const;
+
+  it("tells the model about an unknown tool and lets it try again", async () => {
+    const requests = ollamaReplies([askingFor(unknownTool), oneToolCall2]);
+
+    const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+    const [toolMessage] = toolMessages(requests[1]);
+    expect(toolMessage).toMatchObject({
+      role: "tool",
+      tool_name: "top_genres",
+    });
+    expect(toolMessage.content).toContain("top_genres");
+    expect(statsRequests).toEqual([]);
+    expect(result.toolCalls).toEqual([
+      {
+        name: "top_genres",
+        arguments: { range: "this_month" },
+        rows: [],
+        problem: "unknown_tool",
+      },
+    ]);
+    expect(result.answer).toBe(oneToolCall2.message.content);
+  });
+
+  it("treats a tool named like a built-in property as unknown", async () => {
+    ollamaReplies([
+      askingFor({ name: "toString", arguments: { range: "this_month" } }),
+      oneToolCall2,
+    ]);
+
+    const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(result.toolCalls).toEqual([
+      {
+        name: "toString",
+        arguments: { range: "this_month" },
+        rows: [],
+        problem: "unknown_tool",
+      },
+    ]);
+    expect(result.answer).toBe(oneToolCall2.message.content);
+  });
+
+  it.each(invalidArguments)(
+    "tells the model about %s and lets it try again",
+    async (_, args) => {
+      const requests = ollamaReplies([
+        askingFor({ name: "top_artists", arguments: args }),
+        oneToolCall2,
+      ]);
+
+      const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+      const [toolMessage] = toolMessages(requests[1]);
+      expect(toolMessage).toMatchObject({
+        role: "tool",
+        tool_name: "top_artists",
+      });
+      expect(toolMessage.content).toContain("range");
+      expect(statsRequests).toEqual([]);
+      expect(result.toolCalls).toEqual([
+        {
+          name: "top_artists",
+          arguments: args,
+          rows: [],
+          problem: "invalid_arguments",
+        },
+      ]);
+      expect(result.answer).toBe(oneToolCall2.message.content);
+    },
+  );
+
+  it("gives up after a second unknown tool", async () => {
+    const requests = ollamaReplies([
+      askingFor(unknownTool),
+      askingFor(unknownTool),
+      oneToolCall2,
+    ]);
+
+    const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(result.answer).toBe(COULDNT_ANSWER);
+    expect(requests).toHaveLength(2);
+    expect(result.toolCalls.map(call => call.problem)).toEqual([
+      "unknown_tool",
+      "unknown_tool",
+    ]);
+  });
+
+  it.each(invalidArguments)("gives up after %s twice", async (_, args) => {
+    const invalid = { name: "top_artists", arguments: args };
+    const requests = ollamaReplies([
+      askingFor(invalid),
+      askingFor(invalid),
+      oneToolCall2,
+    ]);
+
+    const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(result.answer).toBe(COULDNT_ANSWER);
+    expect(requests).toHaveLength(2);
+  });
+
+  it("counts failures across the whole Conversation, not per kind", async () => {
+    const requests = ollamaReplies([
+      askingFor(unknownTool),
+      askingFor({ name: "top_artists", arguments: { range: "last_decade" } }),
+      oneToolCall2,
+    ]);
+
+    const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(result.answer).toBe(COULDNT_ANSWER);
+    expect(requests).toHaveLength(2);
+  });
+
+  it("gives up after 5 rounds of tool calls", async () => {
+    const requests = ollamaReplies([
+      ...Array.from({ length: 6 }, () => oneToolCall1),
+      oneToolCall2,
+    ]);
+
+    const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(result.answer).toBe(COULDNT_ANSWER);
+    expect(requests).toHaveLength(6);
+    expect(result.toolCalls).toHaveLength(5);
+    expect(statsRequests).toHaveLength(5);
   });
 });

@@ -1,23 +1,20 @@
-import { parseArguments, TOOL_DEFINITIONS, TOOLS } from "@/core/ask-tools";
-import type { StatRow } from "@/core/ask-tools";
+import {
+  runToolCall,
+  type StatRow,
+  type ToolCall,
+  TOOL_DEFINITIONS,
+} from "@/core/ask-tools";
 import { listenBrainzCredentials } from "@/core/connections";
 import type { LoomContext } from "@/core/context";
 import { LoomError, type LoomErrorCode } from "@/core/errors";
-import { MESSAGES } from "@/core/messages";
+import { COULDNT_ANSWER, MESSAGES } from "@/core/messages";
 import { chat, type OllamaMessage, type Usage } from "@/ollama/client";
 
-export type { StatRow };
+export type { StatRow, ToolCall };
 
 export type ConversationMessage = {
   role: "user" | "assistant";
   content: string;
-};
-
-export type ToolCall = {
-  name: string;
-  arguments: unknown;
-  rows: StatRow[];
-  problem?: "no_stats_yet" | "unknown_tool" | "invalid_arguments";
 };
 
 export type AskResult = {
@@ -25,6 +22,10 @@ export type AskResult = {
   toolCalls: ToolCall[];
   usage: Usage & { requests: number };
 };
+
+const MAX_ROUNDS = 5;
+// The model gets one chance to fix an unknown tool or invalid arguments
+const MAX_FAILED_CALLS = 1;
 
 /** Answers the Listener's Conversation from their ListenBrainz stats, with a local model in Ollama */
 export async function ask(
@@ -47,6 +48,8 @@ export async function ask(
     { role: "system", content: systemPrompt(ctx.now, timeZone) },
     ...messages,
   ];
+  let rounds = 0;
+  let failedCalls = 0;
 
   try {
     for (;;) {
@@ -62,18 +65,23 @@ export async function ask(
       if (!message.tool_calls?.length) {
         return { ...result, answer: message.content };
       }
+      if (rounds === MAX_ROUNDS) return { ...result, answer: COULDNT_ANSWER };
+      rounds += 1;
 
       conversation.push(message);
       for (const call of message.tool_calls) {
-        const { name } = call.function;
-        const args = parseArguments(call.function.arguments);
-        const rows = (await TOOLS[name].run(credentials, args)) ?? [];
-        result.toolCalls.push({ name, arguments: args, rows });
-        conversation.push({
-          role: "tool",
-          tool_name: name,
-          content: JSON.stringify(rows),
-        });
+        const { toolCall, content } = await runToolCall(credentials, call);
+        result.toolCalls.push(toolCall);
+        if (
+          toolCall.problem === "unknown_tool" ||
+          toolCall.problem === "invalid_arguments"
+        ) {
+          failedCalls += 1;
+          if (failedCalls > MAX_FAILED_CALLS) {
+            return { ...result, answer: COULDNT_ANSWER };
+          }
+        }
+        conversation.push({ role: "tool", tool_name: toolCall.name, content });
       }
     }
   } catch (error) {
