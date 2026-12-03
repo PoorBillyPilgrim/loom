@@ -7,9 +7,7 @@
     "range": "year",
     "recordings": [
       {
-        "artist_mbids": [
-          "f2f1f2a5-31c5-4ba1-a6d2-3e2b8b5b6a01"
-        ],
+        "artist_mbids": ["f2f1f2a5-31c5-4ba1-a6d2-3e2b8b5b6a01"],
         "artist_name": "Big Thief",
         "artists": [
           {

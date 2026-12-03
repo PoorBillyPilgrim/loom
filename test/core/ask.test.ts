@@ -319,16 +319,19 @@ describe("Asking with tool calls", () => {
   });
 
   it("adds up the tokens and time of every request to Ollama", async () => {
-    ollamaReplies([twoToolCalls1, twoToolCalls2, twoToolCalls3]);
+    const replies = [twoToolCalls1, twoToolCalls2, twoToolCalls3];
+    ollamaReplies(replies);
 
     const result = await ask(context(), [QUESTION], TIME_ZONE);
 
-    // prompt_eval_count 650 + 830 + 1010, eval_count 21 + 22 + 17, eval_duration 0.5s + 0.5s + 0.4s
+    // Totals come from the fixtures, so they still hold after re-recording
+    const sum = (count: (reply: (typeof replies)[number]) => number) =>
+      replies.reduce((total, reply) => total + count(reply), 0);
     expect(result.usage).toEqual({
       requests: 3,
-      promptTokens: 2490,
-      outputTokens: 60,
-      outputSeconds: 1.4,
+      promptTokens: sum(reply => reply.prompt_eval_count),
+      outputTokens: sum(reply => reply.eval_count),
+      outputSeconds: sum(reply => reply.eval_duration / 1e9),
     });
   });
 });

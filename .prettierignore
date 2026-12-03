@@ -5,3 +5,5 @@ src/routeTree.gen.ts
 worker-configuration.d.ts
 migrations
 package-lock.json
+# Skills copied in from elsewhere
+.agents

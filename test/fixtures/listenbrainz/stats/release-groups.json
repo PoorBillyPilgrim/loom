@@ -7,9 +7,7 @@
     "range": "year",
     "release_groups": [
       {
-        "artist_mbids": [
-          "f2f1f2a5-31c5-4ba1-a6d2-3e2b8b5b6a01"
-        ],
+        "artist_mbids": ["f2f1f2a5-31c5-4ba1-a6d2-3e2b8b5b6a01"],
         "artist_name": "Big Thief",
         "artists": [
           {
@@ -25,9 +23,7 @@
         "release_group_name": "Dragon New Warm Mountain I Believe in You"
       },
       {
-        "artist_mbids": [
-          "4c3d5a7e-9b2f-4e61-8d0a-7f1e2c3b4a52"
-        ],
+        "artist_mbids": ["4c3d5a7e-9b2f-4e61-8d0a-7f1e2c3b4a52"],
         "artist_name": "Adrianne Lenker",
         "artists": [
           {

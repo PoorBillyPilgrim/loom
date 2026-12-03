@@ -1,0 +1,6 @@
+# Questions for `npm run ask`, one per line. Lines starting with # are skipped
+Review my most listened-to artists over the past month
+What albums have I played most this year?
+Which tracks have I had on repeat this week?
+Who have I listened to most of all time?
+How does this month compare with last month for my top artists?
