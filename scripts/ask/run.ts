@@ -22,6 +22,7 @@ async function main() {
   const { values: flags } = parseArgs({
     options: {
       model: { type: "string" },
+      think: { type: "boolean" },
       question: { type: "string" },
       record: { type: "string" },
     },
@@ -45,6 +46,7 @@ async function main() {
     const env: Env = {
       ...proxy.env,
       OLLAMA_MODEL: flags.model ?? proxy.env.OLLAMA_MODEL,
+      OLLAMA_THINK: flags.think ? "true" : proxy.env.OLLAMA_THINK,
     };
     const listenerId = await findOwner(env);
     const context = (): LoomContext => ({
@@ -65,6 +67,7 @@ async function main() {
         : parseQuestions(await readFile(QUESTIONS_FILE, "utf8"));
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+    console.log(`Asking ${env.OLLAMA_MODEL}. One moment...`);
     for (const question of questions) {
       const result = await ask(
         context(),
@@ -124,6 +127,9 @@ async function recordOllama(env: Env, scenario: string) {
 
 function print(question: string, result: AskResult, model: string) {
   console.log(`\n> ${question}\n`);
+  for (const thinking of result.thinking) {
+    console.log(`  [thinking]\n${indent(thinking, "    ")}\n`);
+  }
   for (const call of result.toolCalls) {
     const problem = call.problem ? ` (${call.problem})` : "";
     console.log(
@@ -145,6 +151,13 @@ function print(question: string, result: AskResult, model: string) {
   console.log(
     `${model} · ${requests} requests · ${promptTokens} prompt tokens · ${outputTokens} output tokens · ${speed}`,
   );
+}
+
+function indent(text: string, prefix: string) {
+  return text
+    .split("\n")
+    .map(line => prefix + line)
+    .join("\n");
 }
 
 main().catch((error: unknown) => {

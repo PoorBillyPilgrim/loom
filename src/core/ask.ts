@@ -20,6 +20,7 @@ export type ConversationMessage = {
 export type AskResult = {
   answer: string;
   toolCalls: ToolCall[];
+  thinking: string[];
   usage: Usage & { requests: number };
 };
 
@@ -36,6 +37,7 @@ export async function ask(
   const result: AskResult = {
     answer: "",
     toolCalls: [],
+    thinking: [],
     usage: { requests: 0, promptTokens: 0, outputTokens: 0, outputSeconds: 0 },
   };
 
@@ -61,6 +63,7 @@ export async function ask(
       result.usage.promptTokens += usage.promptTokens;
       result.usage.outputTokens += usage.outputTokens;
       result.usage.outputSeconds += usage.outputSeconds;
+      if (message.thinking) result.thinking.push(message.thinking);
 
       if (!message.tool_calls?.length) {
         return { ...result, answer: message.content };

@@ -106,6 +106,15 @@ function askingFor(...calls: { name: string; arguments: unknown }[]) {
   return reply;
 }
 
+/** A copy of a recorded reply, with the model's reasoning added */
+function withThinking<T extends { message: object }>(
+  reply: T,
+  thinking: string,
+) {
+  const copy = structuredClone(reply);
+  return { ...copy, message: { ...copy.message, thinking } };
+}
+
 function toolMessages(request: OllamaRequest) {
   return request.messages.filter(message => message.role === "tool");
 }
@@ -735,5 +744,66 @@ describe("When the model asks for something Loom can't run", () => {
     expect(requests).toHaveLength(6);
     expect(result.toolCalls).toHaveLength(5);
     expect(statsRequests).toHaveLength(5);
+  });
+});
+
+describe("Thinking", () => {
+  const thinkingOn = () => context("alice", { OLLAMA_THINK: "true" });
+
+  it("is off by default, so there's no reasoning", async () => {
+    const requests = ollamaReplies([oneToolCall1, oneToolCall2]);
+
+    const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(requests.map(request => request.think)).toEqual([false, false]);
+    expect(result.thinking).toEqual([]);
+  });
+
+  it("asks for thinking on every request when the run turns it on", async () => {
+    const requests = ollamaReplies([oneToolCall1, oneToolCall2]);
+
+    await ask(thinkingOn(), [QUESTION], TIME_ZONE);
+
+    expect(requests.map(request => request.think)).toEqual([true, true]);
+  });
+
+  it("keeps each reply's reasoning in order, skipping replies without any", async () => {
+    ollamaReplies([
+      withThinking(twoToolCalls1, "Start with this month's top Artists."),
+      twoToolCalls2,
+      withThinking(twoToolCalls3, "Compare the two ranges."),
+    ]);
+
+    const result = await ask(thinkingOn(), [QUESTION], TIME_ZONE);
+
+    expect(result.thinking).toEqual([
+      "Start with this month's top Artists.",
+      "Compare the two ranges.",
+    ]);
+  });
+
+  it("skips empty reasoning", async () => {
+    ollamaReplies([
+      withThinking(oneToolCall1, ""),
+      withThinking(oneToolCall2, "Big Thief is well ahead."),
+    ]);
+
+    const result = await ask(thinkingOn(), [QUESTION], TIME_ZONE);
+
+    expect(result.thinking).toEqual(["Big Thief is well ahead."]);
+  });
+
+  it("sends the model its earlier reasoning with its tool-call reply", async () => {
+    const requests = ollamaReplies([
+      withThinking(oneToolCall1, "Look up this month's top Artists."),
+      oneToolCall2,
+    ]);
+
+    await ask(thinkingOn(), [QUESTION], TIME_ZONE);
+
+    const assistant = requests[1].messages.find(
+      message => message.role === "assistant",
+    );
+    expect(assistant?.thinking).toBe("Look up this month's top Artists.");
   });
 });

@@ -11,12 +11,13 @@ Written from Ollama's docs on 2026-11-30, before Loom had a real recording. Chec
 - `OLLAMA_BASE_URL`: `http://127.0.0.1:11434`
 - `OLLAMA_MODEL`: `qwen3.6:35b-a3b`
 - `OLLAMA_NUM_CTX`: `32768`
+- `OLLAMA_THINK`: `false`. `"true"` asks a thinking model for its reasoning (see Thinking).
 
 ## Why `/api/chat` and not `/v1`
 
 Ollama also serves an OpenAI-compatible `/v1/chat/completions`. Loom uses the native `/api/chat` because:
 
-- `think: false` turns off a thinking model's reasoning, so replies are quicker.
+- `think` turns a thinking model's reasoning on or off. Loom keeps it off, so replies are quicker.
 - Tool call `arguments` are documented as an object. Loom still accepts a JSON string, since some models send one.
 - `options.num_ctx` sets the context length on each request.
 - Replies carry token counts and timings, so `npm run ask` can compare models.
@@ -51,6 +52,15 @@ A tool result goes back as `{ "role": "tool", "tool_name": "top_artists", "conte
 ## Context length
 
 Without `num_ctx`, Ollama picks the context length itself: `OLLAMA_CONTEXT_LENGTH` on the server, or a default that depends on VRAM (4k, 32k, or 256k at 48 GiB or more). Loom sends `num_ctx` on every request, so the server's setting doesn't matter.
+
+## Thinking
+
+With `think: true`, each reply's `message` has a `thinking` string next to `content`, including replies that call tools. Loom only asks for it when `OLLAMA_THINK` is `"true"`, e.g. with `npm run ask -- --think`.
+
+- `ask()` keeps each reply's reasoning in `thinking`, in order, skipping empty ones.
+- The next request resends the whole reply, reasoning included, as Ollama's tool-calling examples do.
+- Reasoning counts in `eval_count`, so output tokens and time go up.
+- A model that can't think should reject `think: true` with a 400. Not checked yet. If it's a 5xx instead, Loom shows its "can't reach Ollama" message.
 
 ## Response
 

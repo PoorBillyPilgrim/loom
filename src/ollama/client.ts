@@ -7,6 +7,7 @@ export type OllamaToolCall = {
 export type AssistantMessage = {
   role: "assistant";
   content: string;
+  thinking?: string;
   tool_calls?: OllamaToolCall[];
 };
 
@@ -47,7 +48,7 @@ export async function chat(
         model: env.OLLAMA_MODEL,
         messages: request.messages,
         tools: request.tools,
-        think: false,
+        think: env.OLLAMA_THINK === "true",
         stream: false,
         options: { num_ctx: Number(env.OLLAMA_NUM_CTX) },
       }),
