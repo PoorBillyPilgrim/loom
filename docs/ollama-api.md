@@ -62,6 +62,19 @@ With `think: true`, each reply's `message` has a `thinking` string next to `cont
 - Reasoning counts in `eval_count`, so output tokens and time go up.
 - A model that can't think should reject `think: true` with a 400. Not checked yet. If it's a 5xx instead, Loom shows its "can't reach Ollama" message.
 
+## Streaming
+
+With `stream: true`, `/api/chat` answers 200 `application/x-ndjson`: one JSON object per line, as the model writes. Checked live against `qwen3.6:35b-a3b` with Ollama on 2026-12-03:
+
+- Each line is `{ model, created_at, message: { role, content, thinking? }, done: false }` with the next piece, often one word, e.g. `"thinking": " user"`.
+- All the reasoning comes first, then the answer's `content` pieces.
+- Tool calls come whole, in one line with empty `content`, after the reasoning.
+- The last line has `done: true`, `done_reason`, the counts and durations, and an empty `message`.
+- A model that isn't pulled is still a plain 404 JSON error before any line.
+- Ollama's server code writes `{"error": "…"}` as a line if something fails mid-stream. Not seen live.
+
+Loom streams only when something is listening for reasoning, i.e. `npm run ask -- --think`, and assembles the same reply it gets without streaming.
+
 ## Response
 
 ```json

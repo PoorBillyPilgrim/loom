@@ -67,14 +67,19 @@ async function main() {
         : parseQuestions(await readFile(QUESTIONS_FILE, "utf8"));
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+    // Recordings stay whole replies, so reasoning only shows live when not recording
+    const live = flags.think === true && flags.record === undefined;
+
     console.log(`Asking ${env.OLLAMA_MODEL}. One moment...`);
     for (const question of questions) {
+      console.log(`\n> ${question}\n`);
       const result = await ask(
         context(),
         [{ role: "user", content: question }],
         timeZone,
+        live ? { onThinking: showThinking() } : {},
       );
-      print(question, result, env.OLLAMA_MODEL);
+      print(result, env.OLLAMA_MODEL, { thinkingShown: live });
     }
   } finally {
     await proxy.dispose();
@@ -125,10 +130,28 @@ async function recordOllama(env: Env, scenario: string) {
   };
 }
 
-function print(question: string, result: AskResult, model: string) {
-  console.log(`\n> ${question}\n`);
-  for (const thinking of result.thinking) {
-    console.log(`  [thinking]\n${indent(thinking, "    ")}\n`);
+/** Writes reasoning as the model writes it, under one label per reply */
+function showThinking() {
+  let shown = 0;
+  return (text: string, request: number) => {
+    if (request !== shown) {
+      process.stdout.write(`${shown ? "\n\n" : ""}  [thinking]\n    `);
+      shown = request;
+    }
+    process.stdout.write(text.replaceAll("\n", "\n    "));
+  };
+}
+
+function print(
+  result: AskResult,
+  model: string,
+  { thinkingShown }: { thinkingShown: boolean },
+) {
+  if (thinkingShown && result.thinking.length > 0) console.log("\n");
+  if (!thinkingShown) {
+    for (const thinking of result.thinking) {
+      console.log(`  [thinking]\n${indent(thinking, "    ")}\n`);
+    }
   }
   for (const call of result.toolCalls) {
     const problem = call.problem ? ` (${call.problem})` : "";

@@ -35,9 +35,15 @@ type ChatResponse = {
   eval_duration?: number;
 };
 
+type StreamLine = Partial<ChatResponse> & { done?: boolean; error?: string };
+
 export async function chat(
   env: Env,
-  request: { messages: OllamaMessage[]; tools: OllamaTool[] },
+  request: {
+    messages: OllamaMessage[];
+    tools: OllamaTool[];
+    onThinking?: (text: string) => void;
+  },
 ): Promise<{ message: AssistantMessage; usage: Usage }> {
   let response: Response;
   try {
@@ -49,7 +55,7 @@ export async function chat(
         messages: request.messages,
         tools: request.tools,
         think: env.OLLAMA_THINK === "true",
-        stream: false,
+        stream: request.onThinking !== undefined,
         options: { num_ctx: Number(env.OLLAMA_NUM_CTX) },
       }),
     });
@@ -65,7 +71,9 @@ export async function chat(
     );
   }
 
-  const body = await response.json<ChatResponse>();
+  const body = request.onThinking
+    ? await readStream(response, request.onThinking)
+    : await response.json<ChatResponse>();
   return {
     message: body.message,
     usage: {
@@ -74,4 +82,63 @@ export async function chat(
       outputSeconds: (body.eval_duration ?? 0) / 1e9,
     },
   };
+}
+
+/** Assembles a streamed reply, passing on each piece of reasoning as it arrives */
+async function readStream(
+  response: Response,
+  onThinking: (text: string) => void,
+): Promise<ChatResponse> {
+  let content = "";
+  let thinking = "";
+  const toolCalls: OllamaToolCall[] = [];
+
+  // One JSON object per line. The last has done: true and the counts
+  const readLine = (line: string): ChatResponse | undefined => {
+    if (!line.trim()) return;
+    const part = JSON.parse(line) as StreamLine;
+    // e.g. the model stopped mid-answer. A setup problem, like a 404
+    if (part.error) throw new Error(`Ollama failed mid-answer: ${part.error}`);
+    if (part.message?.thinking) {
+      thinking += part.message.thinking;
+      onThinking(part.message.thinking);
+    }
+    content += part.message?.content ?? "";
+    toolCalls.push(...(part.message?.tool_calls ?? []));
+    if (!part.done) return;
+    return {
+      ...part,
+      message: {
+        role: "assistant",
+        content,
+        ...(thinking && { thinking }),
+        ...(toolCalls.length > 0 && { tool_calls: toolCalls }),
+      },
+    };
+  };
+
+  const reader = response.body?.getReader();
+  if (!reader) throw new LoomError("ollama_unavailable");
+  const decoder = new TextDecoder();
+  let buffered = "";
+  for (;;) {
+    let chunk: ReadableStreamReadResult<Uint8Array>;
+    try {
+      chunk = await reader.read();
+    } catch {
+      throw new LoomError("ollama_unavailable");
+    }
+    buffered += chunk.done
+      ? decoder.decode()
+      : decoder.decode(chunk.value, { stream: true });
+    // A line can be split across reads, so the last piece waits for the rest
+    const lines = buffered.split("\n");
+    buffered = chunk.done ? "" : (lines.pop() ?? "");
+    for (const line of lines) {
+      const reply = readLine(line);
+      if (reply) return reply;
+    }
+    // Ollama stopped before the done line
+    if (chunk.done) throw new LoomError("ollama_unavailable");
+  }
 }

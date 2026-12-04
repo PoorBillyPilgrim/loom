@@ -33,6 +33,8 @@ export async function ask(
   ctx: LoomContext,
   messages: ConversationMessage[],
   timeZone: string,
+  // e.g. to show reasoning while it's written. request counts Ollama requests in the Conversation, from 1
+  { onThinking }: { onThinking?: (text: string, request: number) => void } = {},
 ): Promise<AskResult> {
   const result: AskResult = {
     answer: "",
@@ -55,9 +57,11 @@ export async function ask(
 
   try {
     for (;;) {
+      const request = result.usage.requests + 1;
       const { message, usage } = await chat(ctx.env, {
         messages: conversation,
         tools: TOOL_DEFINITIONS,
+        onThinking: onThinking && (text => onThinking(text, request)),
       });
       result.usage.requests += 1;
       result.usage.promptTokens += usage.promptTokens;

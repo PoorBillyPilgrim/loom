@@ -22,6 +22,8 @@ import {
   type OllamaRequest,
   ollamaReplies,
   ollamaRespondsWith,
+  ollamaStreams,
+  streamed,
 } from "../helpers/ollama";
 import { insertSpotifyConnection } from "../helpers/spotify";
 import { network } from "../network";
@@ -67,6 +69,8 @@ function context(listenerId = "alice", overrides: Partial<Env> = {}) {
     now: NOW,
   } satisfies LoomContext;
 }
+
+const thinkingOn = () => context("alice", { OLLAMA_THINK: "true" });
 
 const STATS = {
   artists: artistStats,
@@ -748,8 +752,6 @@ describe("When the model asks for something Loom can't run", () => {
 });
 
 describe("Thinking", () => {
-  const thinkingOn = () => context("alice", { OLLAMA_THINK: "true" });
-
   it("is off by default, so there's no reasoning", async () => {
     const requests = ollamaReplies([oneToolCall1, oneToolCall2]);
 
@@ -805,5 +807,132 @@ describe("Thinking", () => {
       message => message.role === "assistant",
     );
     expect(assistant?.thinking).toBe("Look up this month's top Artists.");
+  });
+});
+
+describe("Watching the model think", () => {
+  const replies = () => [
+    withThinking(twoToolCalls1, "Start with this month's top Artists."),
+    twoToolCalls2,
+    withThinking(twoToolCalls3, "Compare the two ranges."),
+  ];
+
+  /** Keeps each piece of reasoning with the request it came from */
+  function watcher() {
+    const pieces: { request: number; text: string }[] = [];
+    return {
+      pieces,
+      onThinking: (text: string, request: number) => {
+        pieces.push({ request, text });
+      },
+    };
+  }
+
+  it("streams every request while something is watching", async () => {
+    const requests = ollamaStreams(replies());
+
+    await ask(thinkingOn(), [QUESTION], TIME_ZONE, watcher());
+
+    expect(requests.map(request => request.stream)).toEqual([true, true, true]);
+  });
+
+  it("passes on the reasoning a piece at a time, with the request it came from", async () => {
+    ollamaStreams(replies());
+    const { pieces, onThinking } = watcher();
+
+    await ask(thinkingOn(), [QUESTION], TIME_ZONE, { onThinking });
+
+    const textOf = (request: number) =>
+      pieces
+        .filter(piece => piece.request === request)
+        .map(piece => piece.text);
+    expect(textOf(1).length).toBeGreaterThan(1);
+    expect(textOf(1).join("")).toBe("Start with this month's top Artists.");
+    expect(textOf(2)).toEqual([]);
+    expect(textOf(3).join("")).toBe("Compare the two ranges.");
+    expect(pieces.map(piece => piece.request)).toEqual(
+      pieces.map(piece => piece.request).sort((a, b) => a - b),
+    );
+  });
+
+  it("gives the same result as without streaming", async () => {
+    ollamaReplies(replies());
+    const whole = await ask(thinkingOn(), [QUESTION], TIME_ZONE);
+
+    const requests = ollamaStreams(replies());
+    const live = await ask(thinkingOn(), [QUESTION], TIME_ZONE, watcher());
+
+    expect(requests.every(request => request.stream === true)).toBe(true);
+    expect(live).toEqual(whole);
+    expect(live.toolCalls).toHaveLength(2);
+    expect(live.thinking).toHaveLength(2);
+  });
+
+  it("can't reach Ollama when the stream ends early, and keeps earlier tool calls", async () => {
+    ollamaStreams([oneToolCall1, streamed(oneToolCall2).slice(0, -1)]);
+
+    const result = ask(thinkingOn(), [QUESTION], TIME_ZONE, watcher());
+
+    await expect(result).resolves.toMatchObject({
+      answer: MESSAGES.ollama_unavailable,
+      toolCalls: [{ name: "top_artists" }],
+    });
+  });
+
+  it("can't reach Ollama when the connection drops mid-stream, and keeps earlier tool calls", async () => {
+    ollamaStreams([
+      oneToolCall1,
+      { lines: streamed(oneToolCall2).slice(0, 3), end: "dropped" },
+    ]);
+
+    const result = ask(thinkingOn(), [QUESTION], TIME_ZONE, watcher());
+
+    await expect(result).resolves.toMatchObject({
+      answer: MESSAGES.ollama_unavailable,
+      toolCalls: [{ name: "top_artists" }],
+    });
+  });
+
+  it("reads the last line even without a final newline", async () => {
+    ollamaStreams([{ lines: streamed(noToolCall), end: "no final newline" }]);
+
+    const result = await ask(thinkingOn(), [QUESTION], TIME_ZONE, watcher());
+
+    expect(result.answer).toBe(noToolCall.message.content);
+    expect(result.usage.requests).toBe(1);
+  });
+
+  it("throws Ollama's error when one arrives mid-stream", async () => {
+    ollamaStreams([
+      oneToolCall1,
+      [
+        ...streamed(oneToolCall2).slice(0, 2),
+        JSON.stringify({ error: "model runner has unexpectedly stopped" }),
+      ],
+    ]);
+
+    const error = await ask(
+      thinkingOn(),
+      [QUESTION],
+      TIME_ZONE,
+      watcher(),
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(LoomError);
+    expect((error as Error).message).toContain(
+      "model runner has unexpectedly stopped",
+    );
+  });
+
+  it("can't reach Ollama when it fails before streaming starts", async () => {
+    const requests = ollamaRespondsWith(
+      () => new HttpResponse(null, { status: 503 }),
+    );
+
+    const result = await ask(thinkingOn(), [QUESTION], TIME_ZONE, watcher());
+
+    expect(requests[0].stream).toBe(true);
+    expect(result.answer).toBe(MESSAGES.ollama_unavailable);
   });
 });

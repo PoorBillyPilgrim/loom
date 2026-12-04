@@ -28,7 +28,7 @@ The `@cloudflare/vite-plugin` can be used to monitor Network requests. Navigate 
    npm run ask -- --think
    ```
 
-It reads the same local database as `npm run dev`, so the dev server doesn't need to be running. For each question it prints the tool calls and their rows, the answer, and the model's token counts and speed. `--think` turns on a thinking model's reasoning and prints it too, which makes answers slower.
+It reads the same local database as `npm run dev`, so the dev server doesn't need to be running. For each question it prints the tool calls and their rows, the answer, and the model's token counts and speed. `--think` turns on a thinking model's reasoning and shows it as the model writes it, which makes answers slower. With `--record`, the reasoning prints after the answer instead.
 
 Loom sends `OLLAMA_NUM_CTX` (32768) on every request, so Ollama's server-wide `OLLAMA_CONTEXT_LENGTH` doesn't matter. To record test fixtures with `--record`, see `docs/ollama-api.md`.
 
