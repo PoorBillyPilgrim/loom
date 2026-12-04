@@ -31,7 +31,8 @@ Loom doesn't retry a 429 while the Listener waits. It shows "ListenBrainz is bus
 - `GET /1/stats/user/{user_name}/artists`, `/release-groups` (Loom's Albums) and `/recordings` (Loom's Tracks). Loom sends `range` and `count=25`. `offset` exists but Loom doesn't use it.
 - They're public, so no token is needed. Loom sends the Listener's token anyway.
 - `range` is one of `this_week`, `this_month`, `this_year`, `week`, `month`, `quarter`, `year`, `half_yearly`, `all_time` (the default). ListenBrainz works out the dates itself: the `this_` ranges are the period so far, and the others are the last complete one. Any other value is a 400 `{"code":400,"error":"Invalid range: nope"}`.
-- **204 with an empty body** means ListenBrainz hasn't computed that range's stats yet. It isn't an error. Loom tells the model "no stats yet".
+- **204 with an empty body** means ListenBrainz hasn't computed that range's stats yet. It isn't an error. Loom tells the model "ListenBrainz hasn't computed stats for this range yet. Recent or imported Listens can take a while to show up in stats."
+- **Stats lag behind Listens.** On 2026-12-03, an account with imported Listens had stats only for `week` and `month`, last updated that day. The other seven ranges, `all_time` included, were 204. Tyler has seen imported Listens take up to two weeks to show up in stats, though Listen counts appear right away. Not documented by ListenBrainz.
 - 404 means the user doesn't exist.
 
 The body is `{ "payload": { … } }`, with `count`, `offset`, `range`, `from_ts`, `to_ts`, `last_updated`, `user_id` and a total, e.g. `total_artist_count`, plus one list:

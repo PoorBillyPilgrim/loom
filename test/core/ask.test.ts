@@ -547,14 +547,19 @@ describe("Top Albums and Tracks", () => {
 });
 
 describe("When ListenBrainz hasn't computed stats yet", () => {
-  it("tells the model there are no stats yet and carries on", async () => {
+  it("tells the model ListenBrainz hasn't computed them, and why, and carries on", async () => {
     listenBrainzServesStats([() => new HttpResponse(null, { status: 204 })]);
     const requests = ollamaReplies([oneToolCall1, oneToolCall2]);
 
     const result = await ask(context(), [QUESTION], TIME_ZONE);
 
     expect(toolMessages(requests[1])).toEqual([
-      { role: "tool", tool_name: "top_artists", content: "no stats yet" },
+      {
+        role: "tool",
+        tool_name: "top_artists",
+        content:
+          "ListenBrainz hasn't computed stats for this range yet. Recent or imported Listens can take a while to show up in stats.",
+      },
     ]);
     expect(result.toolCalls).toEqual([
       {

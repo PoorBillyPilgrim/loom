@@ -109,7 +109,8 @@ export async function runToolCall(
   if (!rows) {
     return {
       toolCall: { name, arguments: args, rows: [], problem: "no_stats_yet" },
-      content: "no stats yet",
+      content:
+        "ListenBrainz hasn't computed stats for this range yet. Recent or imported Listens can take a while to show up in stats.",
     };
   }
   return {
