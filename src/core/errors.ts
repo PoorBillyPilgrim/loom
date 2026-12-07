@@ -8,7 +8,10 @@ export type LoomErrorCode =
   | "listenbrainz_token_invalid"
   | "listenbrainz_account_taken"
   | "listenbrainz_rate_limited"
-  | "listenbrainz_unavailable";
+  | "listenbrainz_unavailable"
+  | "listenbrainz_not_connected"
+  | "listenbrainz_account_not_found"
+  | "ollama_unavailable";
 
 /** An error the Listener should see a plain message for */
 export class LoomError extends Error {

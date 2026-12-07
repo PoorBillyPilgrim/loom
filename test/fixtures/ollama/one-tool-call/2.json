@@ -1,0 +1,16 @@
+{
+  "model": "qwen3.6:35b-a3b",
+  "created_at": "2026-11-30T15:00:00.000000Z",
+  "message": {
+    "role": "assistant",
+    "content": "This month you've listened to Big Thief most (52 Listens), then Adrianne Lenker (31) and Wednesday (18)."
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1400000000,
+  "load_duration": 40000000,
+  "prompt_eval_count": 820,
+  "prompt_eval_duration": 300000000,
+  "eval_count": 38,
+  "eval_duration": 900000000
+}

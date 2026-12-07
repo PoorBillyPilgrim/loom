@@ -1,0 +1,28 @@
+{
+  "payload": {
+    "artists": [
+      {
+        "artist_mbid": "f2f1f2a5-31c5-4ba1-a6d2-3e2b8b5b6a01",
+        "artist_name": "Big Thief",
+        "listen_count": 52
+      },
+      {
+        "artist_mbid": "4c3d5a7e-9b2f-4e61-8d0a-7f1e2c3b4a52",
+        "artist_name": "Adrianne Lenker",
+        "listen_count": 31
+      },
+      {
+        "artist_name": "Wednesday",
+        "listen_count": 18
+      }
+    ],
+    "count": 3,
+    "from_ts": 1793491200,
+    "last_updated": 1795996800,
+    "offset": 0,
+    "range": "this_month",
+    "to_ts": 1795996800,
+    "total_artist_count": 3,
+    "user_id": "loom-listener"
+  }
+}

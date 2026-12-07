@@ -288,6 +288,17 @@ describe("Connecting ListenBrainz while ListenBrainz is struggling", () => {
     expect(await listenBrainzRows()).toEqual([]);
   });
 
+  it("refuses a token when ListenBrainz answers with no content", async () => {
+    listenBrainzRespondsWith(() => new HttpResponse(null, { status: 204 }));
+
+    await expectLoomError(
+      connectListenBrainz(context(), TOKEN),
+      "listenbrainz_token_invalid",
+    );
+
+    expect(await listenBrainzRows()).toEqual([]);
+  });
+
   it("refuses a valid token that comes back without a username, since later fetches need one", async () => {
     listenBrainzAccepts({
       [TOKEN]: { code: 200, message: "Token valid.", valid: true },

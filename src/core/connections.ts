@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { encryptToken } from "@/auth/crypto";
+import { decryptToken, encryptToken } from "@/auth/crypto";
 import type { LoomContext } from "@/core/context";
 import { LoomError } from "@/core/errors";
 import { connections } from "@/db/schema";
@@ -50,6 +50,32 @@ export async function connectListenBrainz(
     });
 
   return { username };
+}
+
+/** The username and token Loom fetches the Listener's ListenBrainz data with */
+export async function listenBrainzCredentials(
+  ctx: LoomContext,
+): Promise<{ username: string; token: string } | null> {
+  const [connection] = await ctx.db
+    .select({
+      username: connections.externalAccountId,
+      tokenEnc: connections.accessTokenEnc,
+    })
+    .from(connections)
+    .where(
+      and(
+        eq(connections.listenerId, ctx.listenerId),
+        eq(connections.kind, "listenbrainz"),
+      ),
+    );
+  if (!connection?.tokenEnc) return null;
+  return {
+    username: connection.username,
+    token: await decryptToken(
+      connection.tokenEnc,
+      ctx.env.TOKEN_ENCRYPTION_KEY,
+    ),
+  };
 }
 
 export async function listenBrainzConnection(
