@@ -54,6 +54,9 @@ const CONNECT_ERRORS: Record<ListenBrainzErrorCode, ReactNode> = {
   listenbrainz_not_connected: (
     <Alert color="yellow">{MESSAGES.listenbrainz_not_connected}</Alert>
   ),
+  listenbrainz_account_not_found: (
+    <Alert color="yellow">{MESSAGES.listenbrainz_account_not_found}</Alert>
+  ),
 };
 
 const CONNECT_FAILED = (

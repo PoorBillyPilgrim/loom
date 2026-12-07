@@ -613,6 +613,34 @@ describe("When ListenBrainz fails during a Conversation", () => {
       expect(requests).toHaveLength(2);
     },
   );
+
+  it("tells the Listener to link ListenBrainz again when it can't find their account, keeping earlier tool calls", async () => {
+    listenBrainzServesStats([
+      () => HttpResponse.json(artistStats),
+      () =>
+        HttpResponse.json(
+          { code: 404, error: `Cannot find user: ${USERNAME}` },
+          { status: 404 },
+        ),
+    ]);
+    const requests = ollamaReplies([
+      twoToolCalls1,
+      twoToolCalls2,
+      twoToolCalls3,
+    ]);
+
+    await expect(ask(context(), [QUESTION], TIME_ZONE)).resolves.toMatchObject({
+      answer: MESSAGES.listenbrainz_account_not_found,
+      toolCalls: [
+        {
+          name: "top_artists",
+          arguments: { range: "this_month" },
+          rows: ARTIST_ROWS,
+        },
+      ],
+    });
+    expect(requests).toHaveLength(2);
+  });
 });
 
 describe("When the model asks for something Loom can't run", () => {

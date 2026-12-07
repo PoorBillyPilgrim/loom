@@ -33,7 +33,7 @@ Loom doesn't retry a 429 while the Listener waits. It shows "ListenBrainz is bus
 - `range` is one of `this_week`, `this_month`, `this_year`, `week`, `month`, `quarter`, `year`, `half_yearly`, `all_time` (the default). ListenBrainz works out the dates itself: the `this_` ranges are the period so far, and the others are the last complete one. Any other value is a 400 `{"code":400,"error":"Invalid range: nope"}`.
 - **204 with an empty body** means ListenBrainz hasn't computed that range's stats yet. It isn't an error. Loom tells the model "ListenBrainz hasn't computed stats for this range yet. Recent or imported Listens can take a while to show up in stats."
 - **Stats lag behind Listens.** On 2026-12-03, an account with imported Listens had stats only for `week` and `month`, last updated that day. The other seven ranges, `all_time` included, were 204. Tyler has seen imported Listens take up to two weeks to show up in stats, though Listen counts appear right away. Not documented by ListenBrainz.
-- 404 means the user doesn't exist.
+- 404 means the user doesn't exist, e.g. the linked account was deleted or renamed. Loom ends the Conversation with "Loom can't find your ListenBrainz account. Link it again on the Connections page."
 
 The body is `{ "payload": { … } }`, with `count`, `offset`, `range`, `from_ts`, `to_ts`, `last_updated`, `user_id` and a total, e.g. `total_artist_count`, plus one list:
 

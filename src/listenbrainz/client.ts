@@ -25,6 +25,10 @@ export async function listenBrainzGet<T>(
 
   if (response.status === 429) throw new LoomError("listenbrainz_rate_limited");
   if (response.status >= 500) throw new LoomError("listenbrainz_unavailable");
+  // e.g. the linked account was deleted or renamed
+  if (response.status === 404) {
+    throw new LoomError("listenbrainz_account_not_found");
+  }
   if (!response.ok) {
     throw new Error(`ListenBrainz answered ${response.status} to GET ${path}`);
   }
