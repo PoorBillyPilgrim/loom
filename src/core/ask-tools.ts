@@ -22,7 +22,7 @@ export type ToolCall = {
 
 type Credentials = { username: string; token: string };
 
-const rangeArguments = type({ range: type.enumerated(...STATS_RANGES) });
+export const rangeArguments = type({ range: type.enumerated(...STATS_RANGES) });
 
 // Written by hand, since small models follow a plain enum better than ArkType's anyOf of consts
 const RANGE_PARAMETERS = {
