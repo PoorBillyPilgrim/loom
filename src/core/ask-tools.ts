@@ -40,18 +40,26 @@ const RANGE_PARAMETERS = {
 
 type Tool = {
   definition: OllamaTool;
+  // What the tool looks up, in the Listener's words, e.g. "Top Artists"
+  lookup: string;
   run: (
     credentials: Credentials,
     args: typeof rangeArguments.infer,
   ) => Promise<StatRow[] | null>;
 };
 
-function tool(name: string, description: string, run: Tool["run"]): Tool {
+function tool(
+  name: string,
+  lookup: string,
+  description: string,
+  run: Tool["run"],
+): Tool {
   return {
     definition: {
       type: "function",
       function: { name, description, parameters: RANGE_PARAMETERS },
     },
+    lookup,
     run,
   };
 }
@@ -59,16 +67,19 @@ function tool(name: string, description: string, run: Tool["run"]): Tool {
 export const TOOLS: Record<string, Tool> = {
   top_artists: tool(
     "top_artists",
+    "Top Artists",
     "The Listener's most listened-to Artists in a range, from ListenBrainz. Up to 25, each with its MusicBrainz ID and Listen count.",
     ({ username, token }, { range }) => topArtists(username, token, range),
   ),
   top_albums: tool(
     "top_albums",
+    "Top Albums",
     "The Listener's most listened-to Albums in a range, from ListenBrainz. Up to 25, each with its MusicBrainz release group ID and Listen count.",
     ({ username, token }, { range }) => topAlbums(username, token, range),
   ),
   top_tracks: tool(
     "top_tracks",
+    "Top Tracks",
     "The Listener's most listened-to Tracks in a range, from ListenBrainz. Up to 25, each with its MusicBrainz recording ID and Listen count.",
     ({ username, token }, { range }) => topTracks(username, token, range),
   ),

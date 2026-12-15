@@ -84,7 +84,7 @@ describe("Asking Loom as the signed-in Listener", () => {
     expect(result).toEqual({
       ok: true,
       value: {
-        answer: oneToolCall2.message.content,
+        text: oneToolCall2.message.content,
         toolCalls: [
           {
             label: "Top Artists, this month (ListenBrainz)",
@@ -125,7 +125,7 @@ describe("Asking Loom as the signed-in Listener", () => {
 
     expect(result).toEqual({
       ok: true,
-      value: { answer: MESSAGES.listenbrainz_not_connected, toolCalls: [] },
+      value: { text: MESSAGES.listenbrainz_not_connected, toolCalls: [] },
     });
     expect(statsAuthorizations).toEqual([]);
   });
@@ -158,7 +158,7 @@ describe("Asking Loom as the signed-in Listener", () => {
 
     expect(result).toEqual({
       ok: true,
-      value: { answer: MESSAGES.ollama_unavailable, toolCalls: [] },
+      value: { text: MESSAGES.ollama_unavailable, toolCalls: [] },
     });
   });
 });

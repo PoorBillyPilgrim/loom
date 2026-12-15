@@ -2,11 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { type } from "arktype";
 import type { StatRow } from "@/core/ask";
+import { conversationMessage } from "@/core/conversation-message";
 import { answerAsListener } from "@/server/answer-as-listener";
 
 // Tool calls go to the page in plain words, e.g. "Top Artists, last month (ListenBrainz)"
 export type Answer = {
-  answer: string;
+  text: string;
   toolCalls: { label: string; rows: StatRow[] }[];
 };
 
@@ -21,11 +22,7 @@ function isTimeZone(zone: string) {
 
 // Only the Listener's questions and Loom's answers. System and tool messages come from Loom alone
 export const conversationInput = type({
-  messages: type({
-    "+": "delete",
-    role: "'user' | 'assistant'",
-    content: "string",
-  }).array(),
+  messages: conversationMessage.onUndeclaredKey("delete").array(),
   timeZone: type("string").narrow(
     (zone, ctx) => isTimeZone(zone) || ctx.mustBe("a time zone"),
   ),

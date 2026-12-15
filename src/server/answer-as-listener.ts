@@ -12,7 +12,7 @@ export function answerAsListener(
   return asListener(request, async ctx => {
     const { answer, toolCalls } = await ask(ctx, messages, timeZone);
     return {
-      answer,
+      text: answer,
       toolCalls: toolCalls.map(call => ({
         label: toolCallLabel(call),
         rows: call.rows,

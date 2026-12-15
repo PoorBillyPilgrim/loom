@@ -1,12 +1,6 @@
 import { type } from "arktype";
-import { rangeArguments, type ToolCall } from "@/core/ask-tools";
+import { rangeArguments, TOOLS, type ToolCall } from "@/core/ask-tools";
 import type { StatsRange } from "@/listenbrainz/stats";
-
-const LOOKUPS: Record<string, string> = {
-  top_artists: "Top Artists",
-  top_albums: "Top Albums",
-  top_tracks: "Top Tracks",
-};
 
 // ListenBrainz's this_ ranges are the period so far, the others the last complete one
 const RANGES: Record<StatsRange, string> = {
@@ -24,18 +18,16 @@ const RANGES: Record<StatsRange, string> = {
 /** A tool call in plain words, e.g. "Top Artists, last month (ListenBrainz)" */
 export function toolCallLabel(call: ToolCall): string {
   const args = rangeArguments(call.arguments);
-  const lookup = Object.hasOwn(LOOKUPS, call.name)
-    ? LOOKUPS[call.name]
-    : undefined;
+  const tool = Object.hasOwn(TOOLS, call.name) ? TOOLS[call.name] : undefined;
   if (
     call.problem === "unknown_tool" ||
     call.problem === "invalid_arguments" ||
     args instanceof type.errors ||
-    !lookup
+    !tool
   ) {
     return `${call.name}: call failed`;
   }
 
-  const label = `${lookup}, ${RANGES[args.range]} (ListenBrainz)`;
+  const label = `${tool.lookup}, ${RANGES[args.range]} (ListenBrainz)`;
   return call.problem === "no_stats_yet" ? `${label}: no stats yet` : label;
 }

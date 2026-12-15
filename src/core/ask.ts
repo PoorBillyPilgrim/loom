@@ -5,17 +5,13 @@ import {
   TOOL_DEFINITIONS,
 } from "@/core/ask-tools";
 import { listenBrainzCredentials } from "@/core/connections";
+import type { ConversationMessage } from "@/core/conversation-message";
 import type { LoomContext } from "@/core/context";
 import { LoomError, type LoomErrorCode } from "@/core/errors";
 import { COULDNT_ANSWER, MESSAGES } from "@/core/messages";
 import { chat, type OllamaMessage, type Usage } from "@/ollama/client";
 
-export type { StatRow, ToolCall };
-
-export type ConversationMessage = {
-  role: "user" | "assistant";
-  content: string;
-};
+export type { ConversationMessage, StatRow, ToolCall };
 
 export type AskResult = {
   answer: string;

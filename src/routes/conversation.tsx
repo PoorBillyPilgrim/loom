@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   Title,
+  VisuallyHidden,
 } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -17,7 +18,8 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 import { useState } from "react";
-import type { ConversationMessage, StatRow } from "@/core/ask";
+import type { StatRow } from "@/core/ask";
+import type { ConversationMessage } from "@/core/conversation-message";
 import { COULDNT_ANSWER } from "@/core/messages";
 import { type Answer, askLoom } from "@/server/conversation";
 import { getLoginState } from "@/server/session";
@@ -26,7 +28,7 @@ import { ThinkingDots } from "@/ui/ThinkingDots";
 
 type Turn = { question: string; answer?: Answer };
 
-const NO_ANSWER: Answer = { answer: COULDNT_ANSWER, toolCalls: [] };
+const NO_ANSWER: Answer = { text: COULDNT_ANSWER, toolCalls: [] };
 
 export const Route = createFileRoute("/conversation")({
   beforeLoad: async () => {
@@ -40,7 +42,7 @@ export const Route = createFileRoute("/conversation")({
 function toMessages(turns: Turn[]): ConversationMessage[] {
   return turns.flatMap(({ question, answer }) => [
     { role: "user" as const, content: question },
-    ...(answer ? [{ role: "assistant" as const, content: answer.answer }] : []),
+    ...(answer ? [{ role: "assistant" as const, content: answer.text }] : []),
   ]);
 }
 
@@ -97,7 +99,7 @@ function ConversationPage() {
             {turn.answer ? (
               <>
                 <Text style={{ whiteSpace: "pre-wrap" }}>
-                  {turn.answer.answer}
+                  {turn.answer.text}
                 </Text>
                 <ToolCalls toolCalls={turn.answer.toolCalls} />
               </>
@@ -106,6 +108,10 @@ function ConversationPage() {
             )}
           </Stack>
         ))}
+        {/* Always on the page, since screen readers skip a status that arrives already filled */}
+        <VisuallyHidden role="status">
+          {send.isPending ? "Thinking…" : ""}
+        </VisuallyHidden>
         <form
           onSubmit={event => {
             event.preventDefault();
