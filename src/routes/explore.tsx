@@ -133,6 +133,9 @@ function Explore() {
         <Group justify="space-between">
           <Title order={1}>Explore</Title>
           <Group>
+            <Button component={Link} to="/conversation" variant="default">
+              Conversation
+            </Button>
             <Button component={Link} to="/connections" variant="default">
               Connections
             </Button>

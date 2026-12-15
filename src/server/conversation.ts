@@ -1,10 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { type } from "arktype";
-import { ask, type StatRow } from "@/core/ask";
-import type { Result } from "@/core/errors";
-import { toolCallLabel } from "@/core/tool-call-label";
-import { asListener } from "@/server/as-listener";
+import type { StatRow } from "@/core/ask";
+import { answerAsListener } from "@/server/answer-as-listener";
 
 // Tool calls go to the page in plain words, e.g. "Top Artists, last month (ListenBrainz)"
 export type Answer = {
@@ -35,23 +33,7 @@ export const conversationInput = type({
 
 export type ConversationInput = typeof conversationInput.infer;
 
-/** Answers the Conversation for the Listener whose session the request carries */
-export function answerAsListener(
-  request: Request,
-  { messages, timeZone }: ConversationInput,
-): Promise<Result<Answer>> {
-  return asListener(request, async ctx => {
-    const { answer, toolCalls } = await ask(ctx, messages, timeZone);
-    return {
-      answer,
-      toolCalls: toolCalls.map(call => ({
-        label: toolCallLabel(call),
-        rows: call.rows,
-      })),
-    };
-  });
-}
-
+// The page imports this file, so the handler's server-only code stays in answer-as-listener.ts
 export const askLoom = createServerFn({ method: "POST" })
   .validator(conversationInput)
   .handler(({ data }) => answerAsListener(getRequest(), data));
