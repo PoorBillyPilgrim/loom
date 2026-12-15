@@ -24,6 +24,12 @@ A 429 means the rate limit was hit. Every response carries `X-RateLimit-Limit`, 
 
 Loom doesn't retry a 429 while the Listener waits. It shows "ListenBrainz is busy. Try again in a minute." A 5xx or a failed request shows "ListenBrainz isn't responding. Try again later."
 
+## Browser check
+
+Since December 2026, ListenBrainz sometimes answers an API request with a **200** HTML page, "Verifying your browser", instead of JSON. It's a proof-of-work script meant for browsers, which an API client can't pass. It comes and goes, and it can hit requests that carry a valid token and stay within the rate limit. The same request a few minutes later can get JSON. Seen on 2026-12-14 from `GET /1/stats/user/{user_name}/artists`. A recorded copy is `test/fixtures/listenbrainz/browser-check.html`.
+
+Loom treats any 200 response that isn't JSON (by `Content-Type`) as ListenBrainz not responding, with the same message as a 5xx. It doesn't try to pass the check.
+
 ## Stats
 
 `ask()`'s tools read a Listener's top Artists, Albums and Tracks from ListenBrainz's precomputed stats. See `src/listenbrainz/stats.ts`. Checked live on 2026-11-30:
