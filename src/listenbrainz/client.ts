@@ -33,6 +33,10 @@ export async function listenBrainzGet<T>(
     throw new Error(`ListenBrainz answered ${response.status} to GET ${path}`);
   }
   if (response.status === 204) return null;
+  // ListenBrainz's browser check answers 200 with an HTML page that API clients can't pass
+  if (!response.headers.get("Content-Type")?.includes("json")) {
+    throw new LoomError("listenbrainz_unavailable");
+  }
   return response.json<T>();
 }
 

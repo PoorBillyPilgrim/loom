@@ -7,6 +7,7 @@ import type { LoomContext } from "@/core/context";
 import { LoomError } from "@/core/errors";
 import { COULDNT_ANSWER, MESSAGES } from "@/core/messages";
 import { getDb } from "@/db/client";
+import browserCheck from "../fixtures/listenbrainz/browser-check.html?raw";
 import artistStats from "../fixtures/listenbrainz/stats/artists.json";
 import recordingStats from "../fixtures/listenbrainz/stats/recordings.json";
 import releaseGroupStats from "../fixtures/listenbrainz/stats/release-groups.json";
@@ -588,6 +589,11 @@ describe("When ListenBrainz fails during a Conversation", () => {
     [
       "can't be reached",
       () => HttpResponse.error(),
+      MESSAGES.listenbrainz_unavailable,
+    ],
+    [
+      "answers with a browser check instead of JSON",
+      () => HttpResponse.html(browserCheck),
       MESSAGES.listenbrainz_unavailable,
     ],
   ])(

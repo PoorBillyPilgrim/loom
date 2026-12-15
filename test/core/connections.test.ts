@@ -13,6 +13,7 @@ import { getDb } from "@/db/client";
 import { connections } from "@/db/schema";
 import { version } from "../../package.json";
 import invalidToken from "../fixtures/listenbrainz/validate-token-invalid.json";
+import browserCheck from "../fixtures/listenbrainz/browser-check.html?raw";
 import validToken from "../fixtures/listenbrainz/validate-token-valid.json";
 import { insertListener } from "../helpers/auth";
 import { insertSpotifyConnection } from "../helpers/spotify";
@@ -259,6 +260,11 @@ describe("Connecting ListenBrainz while ListenBrainz is struggling", () => {
     [
       "a network failure",
       () => HttpResponse.error(),
+      "listenbrainz_unavailable",
+    ],
+    [
+      "a browser check (200 with HTML)",
+      () => HttpResponse.html(browserCheck),
       "listenbrainz_unavailable",
     ],
   ])("shows %s plainly and stores nothing", async (_, response, code) => {
