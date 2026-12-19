@@ -7,7 +7,7 @@ LASTFM_API_KEY=
 TOKEN_ENCRYPTION_KEY=
 # Local only. "true" turns on /dev/spotify/<path> for re-recording Spotify test fixtures
 LOOM_RECORD_FIXTURES=
-# Local only. The Listener whose email this is runs `npm run ask` as the Owner
+# Local only. The Listener with this email is the Owner, who can run `npm run ask` and upload Streaming History
 OWNER_EMAIL=
 # Defaults are in wrangler.jsonc. Uncomment to override them locally
 # OLLAMA_BASE_URL=

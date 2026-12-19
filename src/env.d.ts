@@ -8,6 +8,6 @@ interface __BaseEnv_Env {
   TOKEN_ENCRYPTION_KEY: string;
   // Local only, never a Worker secret. "true" turns on /dev/spotify for re-recording test fixtures.
   LOOM_RECORD_FIXTURES?: string;
-  // Local only, never a Worker secret. The Owner's email, for `npm run ask`.
+  // Local only, never a Worker secret. The Owner's email. Only the Owner can run `npm run ask` and upload Streaming History.
   OWNER_EMAIL?: string;
 }
