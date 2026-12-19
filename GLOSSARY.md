@@ -30,16 +30,20 @@ _Avoid_: Deactivate, Disconnect, delete account
 
 ## Listening
 
+**Play**:
+One time a Listener started a Track, at a moment in time. A Play is either a Listen or a Skip.
+_Avoid_: Stream, track play
+
 **Listen**:
-One time a Listener played a Track for 30 seconds or more, at a moment in time.
-_Avoid_: Scrobble, play, stream
+A Play of 30 seconds or more.
+_Avoid_: Scrobble, stream
 
 **Skip**:
-One time a Listener started a Track and moved on in under 30 seconds. A Skip is never counted as a Listen.
+A Play the Listener moved on from in under 30 seconds. A Skip is never counted as a Listen.
 _Avoid_: Short play, partial listen
 
 **Streaming History**:
-The file of every play Spotify sends a Listener on request. Loom's most detailed record of their Listens and Skips.
+The file of every play Spotify sends a Listener on request. Loom's most detailed record of their Plays.
 _Avoid_: Export, data download, extended history
 
 ## Conversations
