@@ -1,0 +1,25 @@
+[
+  {
+    "ts": "2014-06-01T09:04:00Z",
+    "username": "fake-username",
+    "platform": "OS X 10.9.3 [x86 8]",
+    "ms_played": 240000,
+    "conn_country": "CA",
+    "ip_addr_decrypted": "198.51.100.23",
+    "user_agent_decrypted": "unknown",
+    "master_metadata_track_name": "Morning Static",
+    "master_metadata_album_artist_name": "The Quiet Vane",
+    "master_metadata_album_album_name": "Antenna",
+    "spotify_track_uri": "spotify:track:9i0jKl1a2b3c4d5e6f7g8h",
+    "episode_name": null,
+    "episode_show_name": null,
+    "spotify_episode_uri": null,
+    "reason_start": "unknown",
+    "reason_end": "trackdone",
+    "shuffle": false,
+    "skipped": null,
+    "offline": false,
+    "offline_timestamp": 0,
+    "incognito_mode": false
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "ts": "2023-04-10T19:20:00Z",
+    "platform": "ios",
+    "ms_played": 600000,
+    "conn_country": "US",
+    "ip_addr": "203.0.113.7",
+    "master_metadata_track_name": null,
+    "master_metadata_album_artist_name": null,
+    "master_metadata_album_album_name": null,
+    "spotify_track_uri": null,
+    "episode_name": "Episode 3 (Video)",
+    "episode_show_name": "Studio Sessions",
+    "spotify_episode_uri": "spotify:episode:0jKl1a2b3c4d5e6f7g8h9i",
+    "audiobook_title": null,
+    "audiobook_uri": null,
+    "audiobook_chapter_uri": null,
+    "audiobook_chapter_title": null,
+    "reason_start": "clickrow",
+    "reason_end": "endplay",
+    "shuffle": false,
+    "skipped": false,
+    "offline": false,
+    "offline_timestamp": 1681154400,
+    "incognito_mode": false
+  }
+]
