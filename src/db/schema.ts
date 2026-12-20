@@ -48,3 +48,41 @@ export const sessions = sqliteTable("sessions", {
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
+
+/** Listens and Skips, from Streaming History or ListenBrainz */
+export const plays = sqliteTable(
+  "plays",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    listenerId: text("listener_id")
+      .notNull()
+      .references(() => listeners.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["listen", "skip"] }).notNull(),
+    source: text("source", {
+      enum: ["streaming_history", "listenbrainz"],
+    }).notNull(),
+    // ListenBrainz's additional_info.music_service, e.g. "spotify.com"
+    musicService: text("music_service"),
+    // When playback started
+    listenedAt: integer("listened_at", { mode: "timestamp_ms" }).notNull(),
+    trackName: text("track_name").notNull(),
+    artistName: text("artist_name").notNull(),
+    albumName: text("album_name"),
+    spotifyTrackUri: text("spotify_track_uri"),
+    msPlayed: integer("ms_played"),
+    reasonStart: text("reason_start"),
+    reasonEnd: text("reason_end"),
+    shuffle: integer("shuffle", { mode: "boolean" }),
+    skipped: integer("skipped", { mode: "boolean" }),
+    offline: integer("offline", { mode: "boolean" }),
+    platform: text("platform"),
+    connCountry: text("conn_country"),
+  },
+  table => [
+    unique("plays_listener_listened_at_track_unique").on(
+      table.listenerId,
+      table.listenedAt,
+      table.trackName,
+    ),
+  ],
+);

@@ -4,27 +4,12 @@ import {
   type PlayRow,
   type StreamingHistoryFile,
 } from "@/core/streaming-history";
-import basicHistory from "../fixtures/streaming-history/StreamingHistory_music_0.json?raw";
-import audio2014 from "../fixtures/streaming-history/Streaming_History_Audio_2014-2016.json?raw";
-import audio2023 from "../fixtures/streaming-history/Streaming_History_Audio_2023.json?raw";
-import video2023 from "../fixtures/streaming-history/Streaming_History_Video_2023.json?raw";
-
-const AUDIO_2023: StreamingHistoryFile = {
-  name: "Streaming_History_Audio_2023.json",
-  text: audio2023,
-};
-const AUDIO_2014: StreamingHistoryFile = {
-  name: "Streaming_History_Audio_2014-2016.json",
-  text: audio2014,
-};
-const VIDEO_2023: StreamingHistoryFile = {
-  name: "Streaming_History_Video_2023.json",
-  text: video2023,
-};
-const BASIC_HISTORY: StreamingHistoryFile = {
-  name: "StreamingHistory_music_0.json",
-  text: basicHistory,
-};
+import {
+  AUDIO_2014,
+  AUDIO_2023,
+  BASIC_HISTORY,
+  VIDEO_2023,
+} from "../helpers/streaming-history";
 
 // The music rows of Streaming_History_Audio_2023.json that Loom keeps
 const LANTERNS: PlayRow = {

@@ -1,5 +1,6 @@
 export type LoomErrorCode =
   | "not_signed_in"
+  | "not_owner"
   | "spotify_not_connected"
   | "spotify_needs_reconnect"
   | "spotify_quota_exceeded"

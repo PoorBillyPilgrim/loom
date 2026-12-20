@@ -1,4 +1,7 @@
 import { type } from "arktype";
+import type { LoomContext } from "@/core/context";
+import { LoomError } from "@/core/errors";
+import { isOwner } from "@/core/owner";
 
 export type StreamingHistoryFile = { name: string; text: string };
 
@@ -133,5 +136,123 @@ export function readStreamingHistory(
     period: plays.length
       ? { start: new Date(start), end: new Date(end) }
       : null,
+  };
+}
+
+export type StreamingHistoryImport =
+  | {
+      ok: true;
+      listensAdded: number;
+      skipsAdded: number;
+      alreadyInLoom: number;
+      first: Date | null;
+      last: Date | null;
+    }
+  | Extract<StreamingHistoryRead, { ok: false }>;
+
+// Each chunk is bound as one JSON string, since D1 allows only 100 bound parameters per statement
+const PLAYS_PER_INSERT = 1000;
+
+function chunks<T>(items: T[], size: number): T[][] {
+  const result: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    result.push(items.slice(i, i + size));
+  }
+  return result;
+}
+
+/** Skips a Play Loom already has, e.g. from an earlier upload of the same files */
+function insertPlays(ctx: LoomContext, rows: PlayRow[]) {
+  const json = JSON.stringify(
+    rows.map(row => ({ ...row, listenedAt: row.listenedAt.getTime() })),
+  );
+  return ctx.env.DB.prepare(
+    `INSERT INTO plays (
+      listener_id, kind, source, listened_at, track_name, artist_name,
+      album_name, spotify_track_uri, ms_played, reason_start, reason_end,
+      shuffle, skipped, offline, platform, conn_country
+    )
+    SELECT
+      ?1, value ->> 'kind', 'streaming_history',
+      value ->> 'listenedAt', value ->> 'trackName', value ->> 'artistName',
+      value ->> 'albumName', value ->> 'spotifyTrackUri',
+      value ->> 'msPlayed', value ->> 'reasonStart', value ->> 'reasonEnd',
+      value ->> 'shuffle', value ->> 'skipped', value ->> 'offline',
+      value ->> 'platform', value ->> 'connCountry'
+    FROM json_each(?2)
+    WHERE true
+    ON CONFLICT DO NOTHING`,
+  ).bind(ctx.listenerId, json);
+}
+
+/** Streaming History is authoritative for its period, so ListenBrainz's copies of the same Spotify plays go (ADR 0011) */
+function replaceListenBrainzCopies(
+  ctx: LoomContext,
+  period: { start: Date; end: Date },
+) {
+  return ctx.env.DB.prepare(
+    `DELETE FROM plays
+    WHERE listener_id = ?1
+      AND source = 'listenbrainz'
+      AND music_service = 'spotify.com'
+      AND listened_at BETWEEN ?2 AND ?3`,
+  ).bind(ctx.listenerId, period.start.getTime(), period.end.getTime());
+}
+
+function sum(numbers: number[]) {
+  return numbers.reduce((total, n) => total + n, 0);
+}
+
+/** Only the Owner uploads Streaming History while Loom runs locally (ADR 0011) */
+export async function importStreamingHistory(
+  ctx: LoomContext,
+  files: StreamingHistoryFile[],
+): Promise<StreamingHistoryImport> {
+  if (!(await isOwner(ctx))) throw new LoomError("not_owner");
+
+  const read = readStreamingHistory(files);
+  if (!read.ok) return read;
+  const { plays: rows, period } = read;
+  if (!period) {
+    return {
+      ok: true,
+      listensAdded: 0,
+      skipsAdded: 0,
+      alreadyInLoom: 0,
+      first: null,
+      last: null,
+    };
+  }
+
+  const listenInserts = chunks(
+    rows.filter(row => row.kind === "listen"),
+    PLAYS_PER_INSERT,
+  ).map(chunk => insertPlays(ctx, chunk));
+  const skipInserts = chunks(
+    rows.filter(row => row.kind === "skip"),
+    PLAYS_PER_INSERT,
+  ).map(chunk => insertPlays(ctx, chunk));
+
+  // Drizzle can't batch raw SQL on D1, so this goes to D1 directly. One batch, so a failed upload stores nothing
+  const [, ...inserted] = await ctx.env.DB.batch([
+    replaceListenBrainzCopies(ctx, period),
+    ...listenInserts,
+    ...skipInserts,
+  ]);
+  const added = inserted.map(result => result.meta.changes);
+  const listensAdded = sum(added.slice(0, listenInserts.length));
+  const skipsAdded = sum(added.slice(listenInserts.length));
+  const last = rows.reduce(
+    (latest, row) => Math.max(latest, row.listenedAt.getTime()),
+    -Infinity,
+  );
+
+  return {
+    ok: true,
+    listensAdded,
+    skipsAdded,
+    alreadyInLoom: rows.length - listensAdded - skipsAdded,
+    first: period.start,
+    last: new Date(last),
   };
 }
