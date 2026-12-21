@@ -37,6 +37,8 @@ export default defineConfig(async () => {
             LASTFM_API_KEY: "test-lastfm-key",
             TOKEN_ENCRYPTION_KEY:
               "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            // signedInListener("owner") is the Owner
+            OWNER_EMAIL: "owner@example.com",
             TEST_MIGRATIONS: migrations,
           },
         },

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConnectionsRouteImport } from './routes/connections'
 import { Route as ConversationRouteImport } from './routes/conversation'
 import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as UploadRouteImport } from './routes/upload'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthLogoutRouteImport } from './routes/auth/logout'
@@ -38,6 +39,11 @@ const ConversationRoute = ConversationRouteImport.update({
 const ExploreRoute = ExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UploadRoute = UploadRouteImport.update({
+  id: '/upload',
+  path: '/upload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/connections': typeof ConnectionsRoute
   '/conversation': typeof ConversationRoute
   '/explore': typeof ExploreRoute
+  '/upload': typeof UploadRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/connections': typeof ConnectionsRoute
   '/conversation': typeof ConversationRoute
   '/explore': typeof ExploreRoute
+  '/upload': typeof UploadRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/connections': typeof ConnectionsRoute
   '/conversation': typeof ConversationRoute
   '/explore': typeof ExploreRoute
+  '/upload': typeof UploadRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/conversation'
     | '/explore'
+    | '/upload'
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/conversation'
     | '/explore'
+    | '/upload'
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
@@ -139,6 +150,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/conversation'
     | '/explore'
+    | '/upload'
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
@@ -152,6 +164,7 @@ export interface RootRouteChildren {
   ConnectionsRoute: typeof ConnectionsRoute
   ConversationRoute: typeof ConversationRoute
   ExploreRoute: typeof ExploreRoute
+  UploadRoute: typeof UploadRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthLogoutRoute: typeof AuthLogoutRoute
@@ -188,6 +201,13 @@ declare module '@tanstack/react-router' {
       path: '/explore'
       fullPath: '/explore'
       preLoaderRoute: typeof ExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/upload': {
+      id: '/upload'
+      path: '/upload'
+      fullPath: '/upload'
+      preLoaderRoute: typeof UploadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/callback': {
@@ -240,6 +260,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnectionsRoute: ConnectionsRoute,
   ConversationRoute: ConversationRoute,
   ExploreRoute: ExploreRoute,
+  UploadRoute: UploadRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthLogoutRoute: AuthLogoutRoute,

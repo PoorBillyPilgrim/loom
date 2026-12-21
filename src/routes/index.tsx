@@ -29,7 +29,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { loggedIn } = Route.useLoaderData();
+  const { loggedIn, isOwner } = Route.useLoaderData();
   const { signin } = Route.useSearch();
   const message = signin ? SIGN_IN_MESSAGES[signin] : undefined;
 
@@ -52,6 +52,11 @@ function Home() {
             <Button component={Link} to="/connections" variant="default">
               Connections
             </Button>
+            {isOwner && (
+              <Button component={Link} to="/upload" variant="default">
+                Upload
+              </Button>
+            )}
             <LogoutButton />
           </Group>
         ) : (
