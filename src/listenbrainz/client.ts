@@ -64,7 +64,7 @@ function warnNotResponding(method: Method, path: string, cause: string) {
   console.warn(`ListenBrainz isn't responding to ${method} ${path}: ${cause}`);
 }
 
-/** The JSON body, or null for 204 No Content. Call once notRespondingCause has passed it */
+/** The JSON body, or null for 204 No Content */
 async function readJson<T>(
   response: Response,
   method: Method,

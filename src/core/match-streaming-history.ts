@@ -84,7 +84,7 @@ function countWhere(condition: SQL | undefined) {
   return count(sql`case when ${condition} then 1 end`);
 }
 
-// ListenBrainz counts characters the way Python does, not UTF-16 code units
+// ListenBrainz counts characters, e.g. "😀" is 1, not 2
 function isTooLong(pair: NamePair) {
   return (
     [...pair.artistName].length + [...pair.trackName].length >
@@ -177,7 +177,7 @@ async function saveLookups(ctx: LoomContext, rows: LookupRow[]) {
   await ctx.db.batch([first, ...rest, fillPlays(ctx)]);
 }
 
-const notLookedUp =
+const unmatchedRow =
   (status: LookupStatus) =>
   (pair: NamePair): LookupRow => ({
     ...pair,
@@ -187,7 +187,7 @@ const notLookedUp =
     releaseGroupMbid: null,
   });
 
-/** Up to 50 names to send, each standing for every pending pair that tidies alike */
+/** Up to 50 artist and track names to send. Names that tidy alike are sent once, e.g. "Sigur Rós" and "sigur ros" */
 function nextLookup(pairs: NamePair[]): Map<string, NamePair[]> {
   const lookup = new Map<string, NamePair[]>();
   for (const pair of pairs) {
@@ -242,7 +242,7 @@ export async function matchStreamingHistory(
 
     await saveLookups(
       ctx,
-      pending.filter(isTooLong).map(notLookedUp("too_long")),
+      pending.filter(isTooLong).map(unmatchedRow("too_long")),
     );
     const lookup = nextLookup(pending.filter(pair => !isTooLong(pair)));
     if (lookup.size === 0) continue;
@@ -257,7 +257,7 @@ export async function matchStreamingHistory(
 
     const rows = [...lookup.values()].flatMap((alike, i): LookupRow[] => {
       const match = matches[i];
-      if (!match) return alike.map(notLookedUp("no_match"));
+      if (!match) return alike.map(unmatchedRow("no_match"));
       return alike.map(pair => ({
         ...pair,
         status: "matched",
