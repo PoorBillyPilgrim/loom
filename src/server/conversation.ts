@@ -9,6 +9,8 @@ import { answerAsListener } from "@/server/answer-as-listener";
 export type Answer = {
   text: string;
   toolCalls: { label: string; rows: StatRow[] }[];
+  // e.g. "Couldn't fetch new Listens. ListenBrainz is busy. Try again in a minute."
+  notice?: string;
 };
 
 function isTimeZone(zone: string) {

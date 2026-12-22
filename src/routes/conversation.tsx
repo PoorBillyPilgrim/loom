@@ -98,6 +98,11 @@ function ConversationPage() {
             <Text fw={600}>{turn.question}</Text>
             {turn.answer ? (
               <>
+                {turn.answer.notice && (
+                  <Text size="sm" c="dimmed">
+                    {turn.answer.notice}
+                  </Text>
+                )}
                 <Text style={{ whiteSpace: "pre-wrap" }}>
                   {turn.answer.text}
                 </Text>
