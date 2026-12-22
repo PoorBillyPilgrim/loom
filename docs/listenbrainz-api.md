@@ -56,6 +56,27 @@ Every row has `listen_count`.
 - **Artist rows have a single `artist_mbid`**, not the `artist_mbids` list that Albums and Tracks carry.
 - Any MBID can be missing when ListenBrainz couldn't match the listen. Loom sends `null` then.
 
+## Listens
+
+Loom fetches a Listener's new listens with `GET /1/user/{user_name}/listens`. Read from ListenBrainz's server source on 2026-12-22 (metabrainz/listenbrainz-server `48bfcd62`), and the response's shape checked live the same day:
+
+- **`min_ts` means strictly after**, in whole UNIX seconds. `max_ts` means strictly before. Loom sends only `min_ts`.
+- **`count` defaults to 25 and tops out at 1,000.** A larger value is quietly cut to 1,000.
+- **With only `min_ts`, it returns the oldest listens after it**, i.e. the `count` closest to `min_ts`. Each page is still sorted newest first.
+- **Paging forward**: the next `min_ts` is the page's newest `listened_at`, which is `listens[0].listened_at`. Stop at a page with fewer than `count` listens. Several listens can share one second, and a full page can end partway through it. So after a full page Loom uses `newest − 1`, and the unique key drops the repeats.
+- **No token needed and no 401.** The endpoint never checks the token. Loom sends it anyway, since ListenBrainz says token requests may get higher limits. A rejected token only shows up on endpoints that need one, e.g. `POST /1/export/` (#34).
+- 404 means the user doesn't exist. Loom shows "Loom can't find your ListenBrainz account. Link it again on the Connections page."
+- Playing-now listens aren't included.
+- Answers are cached for an hour per user, `min_ts`, `max_ts` and `count`, but new or deleted listens clear the cache. The automatic MBID mapper doesn't seem to clear it, so a late match can take an hour to show on the same query.
+
+The body is `{ "payload": { "count", "listens", "latest_listen_ts", "oldest_listen_ts", "user_id" } }`. `latest_listen_ts` and `oldest_listen_ts` cover the user's whole history, not the page, and are 0 when they have no listens. Each listen has:
+
+- `listened_at`, in whole seconds, plus `inserted_at`, `recording_msid` and `user_name`.
+- `track_metadata`: `artist_name`, `track_name` and `release_name` as submitted, and `additional_info` with whatever the player sent, e.g. `music_service`, `submission_client`, `duration_ms` or `origin_url`.
+- `track_metadata.mbid_mapping`, **only when ListenBrainz has matched the listen**. A listen not matched yet looks the same as one that can't be matched. It has `recording_mbid` always, and `recording_name`, `release_mbid`, `release_group_mbid`, `artist_mbids` and `artists[]` (`artist_mbid`, `artist_credit_name`, `join_phrase`) when known. Unlike the metadata lookup, it can include the release group, but not always: on 2026-12-22, 5 of 70 matched listens had no `release_mbid` or `release_group_mbid`. Loom fills those from `GET /1/metadata/recording/` (see Metadata lookup).
+
+**ListenBrainz stamps Spotify plays with when playback stopped.** Both of its Spotify importers set `music_service` to `spotify.com`. Its Streaming History importer uses the file's `ts` as `listened_at` without subtracting `ms_played`. Its live importer uses `played_at` from Spotify's recently-played endpoint. Loom stamps a Play with when playback started (ADR 0011). So ListenBrainz's copy of a Streaming History play is stamped later than Loom's, and the unique key can't match the two. A fetch drops `spotify.com` listens stamped at or before the end of the Streaming History's period.
+
 ## Metadata lookup
 
 Loom matches Streaming History Plays to MusicBrainz with ListenBrainz's metadata lookup (ADR 0011). Checked live on 2026-12-21, and against the server source (`listenbrainz/webserver/views/metadata_api.py`). Recorded copies are in `test/fixtures/listenbrainz/metadata/`.

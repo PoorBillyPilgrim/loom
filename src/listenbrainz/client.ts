@@ -163,7 +163,7 @@ export function createPacer(clock: Clock = realClock): Pacer {
   };
 }
 
-/** A request that waits its turn, and waits out 429s and outages, for long runs such as matching */
+/** A request that waits its turn. For long runs such as matching, it also waits out 429s and outages */
 export async function listenBrainzPaced<T>(
   pacer: Pacer,
   path: string,
@@ -172,7 +172,14 @@ export async function listenBrainzPaced<T>(
     method = "GET",
     params = {},
     body,
-  }: { method?: Method; params?: Record<string, string>; body?: unknown } = {},
+    retry = true,
+  }: {
+    method?: Method;
+    params?: Record<string, string>;
+    body?: unknown;
+    // false while the Listener waits on the page: the first 429 or outage ends the call
+    retry?: boolean;
+  } = {},
 ): Promise<T> {
   const url = listenBrainzUrl(path, params);
   let rateLimits = 0;
@@ -183,7 +190,8 @@ export async function listenBrainzPaced<T>(
     if ("response" in sent) {
       const { response } = sent;
       pacer.record(response);
-      if (response.status === 429 && rateLimits < MAX_RATE_LIMIT_RETRIES) {
+      const retryRateLimit = retry && rateLimits < MAX_RATE_LIMIT_RETRIES;
+      if (response.status === 429 && retryRateLimit) {
         rateLimits += 1;
         continue;
       }
@@ -203,7 +211,7 @@ export async function listenBrainzPaced<T>(
     }
 
     warnNotResponding(method, path, cause ?? "no response");
-    if (failures === RETRY_WAITS_MS.length) {
+    if (!retry || failures === RETRY_WAITS_MS.length) {
       throw new LoomError("listenbrainz_unavailable");
     }
     await pacer.pause(RETRY_WAITS_MS[failures]);
