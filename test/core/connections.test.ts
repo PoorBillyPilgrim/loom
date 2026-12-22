@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { decryptToken } from "@/auth/crypto";
 import {
   connectListenBrainz,
@@ -274,6 +274,22 @@ describe("Connecting ListenBrainz while ListenBrainz is struggling", () => {
 
     expect(listenBrainzRequests).toHaveLength(1);
     expect(await listenBrainzRows()).toEqual([]);
+  });
+
+  it("logs what came back when ListenBrainz isn't responding", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    listenBrainzRespondsWith(() => HttpResponse.html(browserCheck));
+
+    await expectLoomError(
+      connectListenBrainz(context(), TOKEN),
+      "listenbrainz_unavailable",
+    );
+
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("GET /1/validate-token"),
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("text/html"));
+    warn.mockRestore();
   });
 
   it("treats any other error response as a Loom bug, not a Listener message", async () => {

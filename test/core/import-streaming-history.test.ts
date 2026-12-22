@@ -128,6 +128,10 @@ describe("importStreamingHistory", () => {
       offline: false,
       platform: "ios",
       connCountry: "US",
+      // Matching to MusicBrainz comes after the upload
+      artistMbids: null,
+      recordingMbid: null,
+      releaseGroupMbid: null,
     });
     expect(stored[0]?.skipped).toBe(null);
     expect(stored[3]).toMatchObject({ albumName: null, offline: true });

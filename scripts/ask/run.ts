@@ -6,16 +6,13 @@ import { ask, type AskResult } from "@/core/ask";
 import { listenBrainzCredentials } from "@/core/connections";
 import type { LoomContext } from "@/core/context";
 import { MESSAGES } from "@/core/messages";
-import { ownerListenerId } from "@/core/owner";
 import { getDb } from "@/db/client";
 import { LOCAL_STATE_PATH } from "../../local-state";
+import { findOwner, Stop } from "../local-owner";
 import { parseQuestions } from "./questions";
 
 const QUESTIONS_FILE = path.join(import.meta.dirname, "questions.txt");
 const RECORDINGS_DIR = path.join(import.meta.dirname, "../../recordings");
-
-/** Stops the run with a plain message, not a stack trace */
-class Stop extends Error {}
 
 async function main() {
   const { values: flags } = parseArgs({
@@ -83,21 +80,6 @@ async function main() {
   } finally {
     await proxy.dispose();
   }
-}
-
-async function findOwner(env: Env): Promise<string> {
-  if (!env.OWNER_EMAIL) {
-    throw new Stop(
-      "Set OWNER_EMAIL in .dev.vars to the email you sign in to Loom with.",
-    );
-  }
-  const owner = await ownerListenerId(getDb(env), env);
-  if (!owner) {
-    throw new Stop(
-      `No Listener has the email ${env.OWNER_EMAIL}. Sign in to Loom with it once, with npm run dev.`,
-    );
-  }
-  return owner;
 }
 
 // Saves only Ollama's replies, never what was sent, so no token or header is kept

@@ -1,0 +1,115 @@
+[
+  {
+    "artist_credit_id": 1626977,
+    "artist_credit_name": "Big Thief",
+    "artist_mbids": ["9f81247f-7f57-42f3-a8ba-75bef554e591"],
+    "artist_name_arg": "Big Thief",
+    "index": 0,
+    "recording_arg": "Not",
+    "recording_mbid": "d7a83b9e-3623-4a2f-8a19-715a8ae374a5",
+    "recording_name": "Not",
+    "recording_name_arg": "Not",
+    "release_mbid": "b6ddfd95-bc8a-444d-9b42-42dd63cd6b19",
+    "release_name": "Two Hands",
+    "release_name_arg": null
+  },
+  {
+    "artist_credit_id": 66,
+    "artist_credit_name": "Radiohead",
+    "artist_mbids": ["a74b1b7f-71a5-4011-9441-d0b5e4122711"],
+    "artist_name_arg": "Radiohead",
+    "index": 1,
+    "recording_arg": "Creep",
+    "recording_mbid": "70595637-9310-45f2-a266-58f8de4874a7",
+    "recording_name": "Creep",
+    "recording_name_arg": "Creep",
+    "release_mbid": "07aab296-9a40-42a9-8d1f-6b06aa032e8a",
+    "release_name": "Pablo Honey",
+    "release_name_arg": null
+  },
+  {
+    "artist_credit_id": 810828,
+    "artist_credit_name": "Queen & David Bowie",
+    "artist_mbids": [
+      "0383dadf-2a4e-4d10-a46a-e9e041da8eb3",
+      "5441c29d-3602-4898-b1a1-b77fa23b8e50"
+    ],
+    "artist_name_arg": "Queen & David Bowie",
+    "index": 2,
+    "recording_arg": "Under Pressure",
+    "recording_mbid": "32c7e292-14f1-4080-bddf-ef852e0a4c59",
+    "recording_name": "Under Pressure",
+    "recording_name_arg": "Under Pressure",
+    "release_mbid": "b4f42dd2-c6cc-449d-84ee-de581dcf120e",
+    "release_name": "Hot Space",
+    "release_name_arg": null
+  },
+  {
+    "artist_credit_id": 11546,
+    "artist_credit_name": "Sigur Rós",
+    "artist_mbids": ["f6f2326f-6b25-4170-b89d-e235b25508e8"],
+    "artist_name_arg": "Sigur Rós",
+    "index": 3,
+    "recording_arg": "Hoppípolla",
+    "recording_mbid": "d9642fee-939d-4357-b697-b55f9be3a17e",
+    "recording_name": "Hoppípolla",
+    "recording_name_arg": "Hoppípolla",
+    "release_mbid": "5770cb37-f0c5-3f7f-b66c-d40a0ef473a0",
+    "release_name": "Takk…",
+    "release_name_arg": null
+  },
+  {
+    "artist_credit_id": 49627,
+    "artist_credit_name": "Beyoncé",
+    "artist_mbids": ["859d0860-d480-4efd-970c-c05d5f1776b8"],
+    "artist_name_arg": "Beyoncé",
+    "index": 4,
+    "recording_arg": "Halo",
+    "recording_mbid": "899a043d-67bc-420c-85ea-6fee705baeb3",
+    "recording_name": "Halo",
+    "recording_name_arg": "Halo",
+    "release_mbid": "7d30eec0-fad8-4f6b-9a2e-d37514105558",
+    "release_name": "I Am… Sasha Fierce",
+    "release_name_arg": null
+  },
+  {
+    "artist_credit_id": 1394124,
+    "artist_credit_name": "Mitski",
+    "artist_mbids": ["fa58cf24-0e44-421d-8519-8bf461dcfaa5"],
+    "artist_name_arg": "Mitski",
+    "index": 5,
+    "recording_arg": "Nobody",
+    "recording_mbid": "e77b161d-664d-413e-bd04-f0a8ac205735",
+    "recording_name": "Nobody",
+    "recording_name_arg": "Nobody",
+    "release_mbid": "eac526e5-ca5e-4380-94e9-f0a54702e4d6",
+    "release_name": "Be the Cowboy",
+    "release_name_arg": null
+  },
+  {
+    "artist_credit_id": 1795247,
+    "artist_credit_name": "Phoebe Bridgers",
+    "artist_mbids": ["96855c21-b832-4366-ba12-0d2330c36a86"],
+    "artist_name_arg": "Phoebe Bridgers",
+    "index": 6,
+    "recording_arg": "Motion Sickness",
+    "recording_mbid": "d6d23026-0379-479e-8e40-d7a56ef63015",
+    "recording_name": "Motion Sickness",
+    "recording_name_arg": "Motion Sickness",
+    "release_mbid": "68190b0f-7c96-48bd-8283-702e3fd6524f",
+    "release_name": "Stranger in the Alps",
+    "release_name_arg": null
+  },
+  {
+    "artist_name_arg": "Fleetwood Mac",
+    "index": 7,
+    "recording_name_arg": "Dreams - 2004 Remaster",
+    "release_name_arg": null
+  },
+  {
+    "artist_name_arg": "Pale Harbor",
+    "index": 8,
+    "recording_name_arg": "Lanterns",
+    "release_name_arg": null
+  }
+]

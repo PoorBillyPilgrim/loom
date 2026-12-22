@@ -1,0 +1,666 @@
+{
+  "32c7e292-14f1-4080-bddf-ef852e0a4c59": {
+    "recording": {
+      "isrcs": [
+        "GBCEG8100001",
+        "GBCEG0100041",
+        "CBCEG8100001",
+        "GBUM71404523",
+        "GBCEG9400046",
+        "GBCEE0900136",
+        "GBUM71029622",
+        "GBUM71106916"
+      ],
+      "length": 243000,
+      "name": "Under Pressure",
+      "rels": [
+        {
+          "artist_mbid": "558302b1-07ae-4be1-9edb-2a2b1f036313",
+          "artist_name": "Roger Taylor",
+          "instrument": "drums (drum set)",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "5441c29d-3602-4898-b1a1-b77fa23b8e50",
+          "artist_name": "David Bowie",
+          "instrument": "synthesizer",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "022589ac-7177-460d-a178-9976cf70e29f",
+          "artist_name": "Freddie Mercury",
+          "instrument": "piano",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "022589ac-7177-460d-a178-9976cf70e29f",
+          "artist_name": "Freddie Mercury",
+          "instrument": "lead vocals",
+          "type": "vocal"
+        },
+        {
+          "artist_mbid": "558302b1-07ae-4be1-9edb-2a2b1f036313",
+          "artist_name": "Roger Taylor",
+          "instrument": "handclaps",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "558302b1-07ae-4be1-9edb-2a2b1f036313",
+          "artist_name": "Roger Taylor",
+          "instrument": "finger snaps",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "a0b77a10-ecff-4b84-b1f3-008391038d67",
+          "artist_name": "John Deacon",
+          "instrument": "handclaps",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "a0b77a10-ecff-4b84-b1f3-008391038d67",
+          "artist_name": "John Deacon",
+          "instrument": "finger snaps",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "022589ac-7177-460d-a178-9976cf70e29f",
+          "artist_name": "Freddie Mercury",
+          "instrument": "handclaps",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "6d24f102-5c43-453a-8664-4ee092f441cf",
+          "artist_name": "Brian May",
+          "instrument": "handclaps",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "5441c29d-3602-4898-b1a1-b77fa23b8e50",
+          "artist_name": "David Bowie",
+          "instrument": "finger snaps",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "5441c29d-3602-4898-b1a1-b77fa23b8e50",
+          "artist_name": "David Bowie",
+          "instrument": "handclaps",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "022589ac-7177-460d-a178-9976cf70e29f",
+          "artist_name": "Freddie Mercury",
+          "instrument": "finger snaps",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "a0b77a10-ecff-4b84-b1f3-008391038d67",
+          "artist_name": "John Deacon",
+          "instrument": "bass guitar",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "558302b1-07ae-4be1-9edb-2a2b1f036313",
+          "artist_name": "Roger Taylor",
+          "instrument": "background vocals",
+          "type": "vocal"
+        },
+        {
+          "artist_mbid": "a0b77a10-ecff-4b84-b1f3-008391038d67",
+          "artist_name": "John Deacon",
+          "instrument": "guitar",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "a0b77a10-ecff-4b84-b1f3-008391038d67",
+          "artist_name": "John Deacon",
+          "instrument": "keyboard",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "5441c29d-3602-4898-b1a1-b77fa23b8e50",
+          "artist_name": "David Bowie",
+          "instrument": "lead vocals",
+          "type": "vocal"
+        },
+        {
+          "artist_mbid": "022589ac-7177-460d-a178-9976cf70e29f",
+          "artist_name": "Freddie Mercury",
+          "instrument": "background vocals",
+          "type": "vocal"
+        },
+        {
+          "artist_mbid": "6d24f102-5c43-453a-8664-4ee092f441cf",
+          "artist_name": "Brian May",
+          "instrument": "electric guitar",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "6d24f102-5c43-453a-8664-4ee092f441cf",
+          "artist_name": "Brian May",
+          "instrument": "finger snaps",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "022589ac-7177-460d-a178-9976cf70e29f",
+          "artist_name": "Freddie Mercury",
+          "instrument": "keyboard",
+          "type": "instrument"
+        }
+      ],
+      "url_rels": [
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/11IzgLRXV7Cgek3tEgGgjw"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/5AZGbqiIK5t1jrWSPT7k8X"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://www.deezer.com/track/3440354171"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/0yRtEyaaNICEexDwxhARBx"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/2fuCquhmrzHpu5xcA1ci9x"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/0b7w8KuzMLHBNrQD6j4ofZ"
+        },
+        {
+          "type": "purchase for download",
+          "url": "https://music.apple.com/gb/song/1440864176"
+        },
+        {
+          "type": "streaming",
+          "url": "https://tidal.com/track/36738079"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://www.deezer.com/track/137729341"
+        },
+        {
+          "type": "streaming",
+          "url": "https://tidal.com/track/445510394"
+        },
+        {
+          "type": "streaming",
+          "url": "https://tidal.com/track/67803258"
+        }
+      ]
+    },
+    "release": {
+      "album_artist_name": "Queen",
+      "caa_id": 28467463870,
+      "caa_release_mbid": "24a355b3-940d-4428-b54d-d830fb5766f6",
+      "mbid": "b4f42dd2-c6cc-449d-84ee-de581dcf120e",
+      "name": "Hot Space",
+      "release_group_mbid": "3918b90b-340e-3779-9d7e-ba1593653498",
+      "year": 1986
+    }
+  },
+  "70595637-9310-45f2-a266-58f8de4874a7": {
+    "recording": {
+      "first_release_date": "1992-09-21",
+      "isrcs": ["GBAYE9200070"],
+      "length": 236666,
+      "name": "Creep",
+      "rels": [
+        {
+          "artist_mbid": "4ab74d13-d1eb-4895-b874-6da5d8b1aac3",
+          "artist_name": "Philip Selway",
+          "instrument": "drums (drum set)",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "8ed2e0b3-aa4c-4e13-bec3-dc7393ed4d6b",
+          "artist_name": "Thom Yorke",
+          "type": "vocal"
+        },
+        {
+          "artist_mbid": "f23074f4-2c06-477a-bf1d-12fa66e087ee",
+          "artist_name": "Colin Greenwood",
+          "instrument": "bass guitar",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "8ed2e0b3-aa4c-4e13-bec3-dc7393ed4d6b",
+          "artist_name": "Thom Yorke",
+          "instrument": "guitar",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "e9fcfbbf-1743-4f73-8744-ada8da7394ea",
+          "artist_name": "Jonny Greenwood",
+          "instrument": "organ",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "e9fcfbbf-1743-4f73-8744-ada8da7394ea",
+          "artist_name": "Jonny Greenwood",
+          "instrument": "piano",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "e9fcfbbf-1743-4f73-8744-ada8da7394ea",
+          "artist_name": "Jonny Greenwood",
+          "instrument": "guitar",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "309d9809-cf74-493a-b56b-1378258f20fd",
+          "artist_name": "Ed O’Brien",
+          "type": "vocal"
+        },
+        {
+          "artist_mbid": "309d9809-cf74-493a-b56b-1378258f20fd",
+          "artist_name": "Ed O’Brien",
+          "instrument": "guitar",
+          "type": "instrument"
+        }
+      ],
+      "url_rels": [
+        {
+          "type": "free streaming",
+          "url": "https://music.youtube.com/watch?v=9RfVp-GhKfs"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/70LcF31zb1H0PyJoS1Sx1r"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://www.youtube.com/watch?v=XFkzRNyygfk"
+        }
+      ]
+    },
+    "release": {
+      "album_artist_name": "Radiohead",
+      "caa_id": 32282694066,
+      "caa_release_mbid": "8125fd6f-addc-45a8-ba34-4b023aeae962",
+      "mbid": "07aab296-9a40-42a9-8d1f-6b06aa032e8a",
+      "name": "Pablo Honey",
+      "release_group_mbid": "cd76f76b-ff15-3784-a71d-4da3078a6851",
+      "year": 1993
+    }
+  },
+  "899a043d-67bc-420c-85ea-6fee705baeb3": {
+    "recording": {
+      "first_release_date": "2008-11-12",
+      "isrcs": ["USSM10804556"],
+      "length": 262000,
+      "name": "Halo",
+      "rels": [
+        {
+          "artist_mbid": "0bc6d6e7-0858-4b73-a079-7aa681095f98",
+          "artist_name": "Ryan Tedder",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "859d0860-d480-4efd-970c-c05d5f1776b8",
+          "artist_name": "Beyoncé",
+          "instrument": "lead vocals",
+          "type": "vocal"
+        }
+      ],
+      "url_rels": [
+        {
+          "type": "streaming",
+          "url": "https://music.apple.com/at/song/307743631"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/0DCdMiGUOlZM8YRRF2kzR7"
+        },
+        {
+          "type": "streaming",
+          "url": "https://tidal.com/track/2411213"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://www.deezer.com/track/2924859"
+        },
+        {
+          "type": "purchase for download",
+          "url": "https://music.apple.com/at/song/307743631"
+        }
+      ]
+    },
+    "release": {
+      "album_artist_name": "Beyoncé",
+      "caa_id": 35907722669,
+      "caa_release_mbid": "c55502f4-8c53-4e80-92e7-38cbae32f6c2",
+      "mbid": "7d30eec0-fad8-4f6b-9a2e-d37514105558",
+      "name": "I Am… Sasha Fierce",
+      "release_group_mbid": "6f8e8119-de1b-39f0-85ca-b5252cb9211d",
+      "year": 2008
+    }
+  },
+  "d6d23026-0379-479e-8e40-d7a56ef63015": {
+    "recording": {
+      "first_release_date": "2017-07-19",
+      "isrcs": ["USJ5G1714202"],
+      "length": 229760,
+      "name": "Motion Sickness",
+      "rels": [
+        {
+          "artist_mbid": "060be8ed-bd5a-46d6-8660-6b61b19c2a62",
+          "artist_name": "Ethan Gruska",
+          "instrument": "percussion",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "96855c21-b832-4366-ba12-0d2330c36a86",
+          "artist_name": "Phoebe Bridgers",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "060be8ed-bd5a-46d6-8660-6b61b19c2a62",
+          "artist_name": "Ethan Gruska",
+          "instrument": "guitar",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "ca0d305c-f3bc-4684-a117-085e4722aef1",
+          "artist_name": "Tony Berg",
+          "instrument": "guitar",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "060be8ed-bd5a-46d6-8660-6b61b19c2a62",
+          "artist_name": "Ethan Gruska",
+          "instrument": "drums (drum set)",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "060be8ed-bd5a-46d6-8660-6b61b19c2a62",
+          "artist_name": "Ethan Gruska",
+          "instrument": "bass guitar",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "96855c21-b832-4366-ba12-0d2330c36a86",
+          "artist_name": "Phoebe Bridgers",
+          "instrument": "lead vocals",
+          "type": "vocal"
+        },
+        {
+          "artist_mbid": "fa61d2ca-bade-4674-8f62-0f093a95d47b",
+          "artist_name": "Greg Leisz",
+          "instrument": "pedal steel guitar",
+          "type": "instrument"
+        }
+      ]
+    },
+    "release": {
+      "album_artist_name": "Phoebe Bridgers",
+      "caa_id": 17383551025,
+      "caa_release_mbid": "a9d7c858-0395-4f55-ba32-dc657b42ef4a",
+      "mbid": "68190b0f-7c96-48bd-8283-702e3fd6524f",
+      "name": "Stranger in the Alps",
+      "release_group_mbid": "0dac7ff9-b4d1-423e-bf6b-7d194abb0e14",
+      "year": 2017
+    }
+  },
+  "d7a83b9e-3623-4a2f-8a19-715a8ae374a5": {
+    "recording": {
+      "first_release_date": "2019-08-13",
+      "isrcs": ["GBAFL1900267"],
+      "length": 367093,
+      "name": "Not",
+      "rels": [
+        {
+          "artist_mbid": "611cb5a3-42cd-4aef-98e6-5749b88bf63a",
+          "artist_name": "James Krivchenia",
+          "instrument": "drums (drum set)",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "611cb5a3-42cd-4aef-98e6-5749b88bf63a",
+          "artist_name": "James Krivchenia",
+          "type": "vocal"
+        },
+        {
+          "artist_mbid": "763cb144-afdb-471e-bd86-d4f5b9b58641",
+          "artist_name": "Adrianne Lenker",
+          "type": "vocal"
+        },
+        {
+          "artist_mbid": "763cb144-afdb-471e-bd86-d4f5b9b58641",
+          "artist_name": "Adrianne Lenker",
+          "instrument": "guitar",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "b8780175-4ff4-4d87-8e54-999f70dbb5ec",
+          "artist_name": "Buck Meek",
+          "instrument": "guitar",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "cec4249c-22f1-49a5-9ae7-1dcb35b04dd6",
+          "artist_name": "מקס אולארצ׳יק",
+          "instrument": "bass guitar",
+          "type": "instrument"
+        }
+      ],
+      "url_rels": [
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/7IzJ7EGpIpq2vW3ylVTtMh"
+        }
+      ]
+    },
+    "release": {
+      "album_artist_name": "Big Thief",
+      "caa_id": 27402275633,
+      "caa_release_mbid": "53d18ac3-98e6-4c11-bfcd-523cbd0f4220",
+      "mbid": "b6ddfd95-bc8a-444d-9b42-42dd63cd6b19",
+      "name": "Two Hands",
+      "release_group_mbid": "7b95343d-835d-474c-bba0-0025462b36c5",
+      "year": 2019
+    }
+  },
+  "d9642fee-939d-4357-b697-b55f9be3a17e": {
+    "recording": {
+      "first_release_date": "2005-09-07",
+      "isrcs": ["GBKEE0500003", "GBKEE2500583"],
+      "length": 269000,
+      "name": "Hoppípolla",
+      "rels": [],
+      "url_rels": [
+        {
+          "type": "free streaming",
+          "url": "https://www.deezer.com/track/3120796"
+        },
+        {
+          "type": "streaming",
+          "url": "https://tidal.com/track/440534534"
+        },
+        {
+          "type": "purchase for download",
+          "url": "https://music.apple.com/gb/song/697319568"
+        },
+        {
+          "type": "purchase for download",
+          "url": "https://music.apple.com/gb/song/1831780043"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/5Vt0rEdLdrCMajmncRqT4S"
+        },
+        {
+          "type": "purchase for download",
+          "url": "https://sigurros.bandcamp.com/track/hopp-polla-2025-remaster"
+        },
+        {
+          "type": "purchase for download",
+          "url": "https://music.apple.com/us/song/1819001617"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/0yQPpUq5BJyqah5m2Q5Stt"
+        },
+        {
+          "type": "purchase for download",
+          "url": "https://sigurros.bandcamp.com/track/hopp-polla-2"
+        },
+        {
+          "type": "streaming",
+          "url": "https://tidal.com/track/452786672"
+        },
+        {
+          "type": "streaming",
+          "url": "https://music.apple.com/gb/song/1831780043"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://www.deezer.com/track/3497361541"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://sigurros.bandcamp.com/track/hopp-polla-2"
+        },
+        {
+          "type": "streaming",
+          "url": "https://music.apple.com/us/song/1447486980"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://sigurros.bandcamp.com/track/hopp-polla-2025-remaster"
+        },
+        {
+          "type": "purchase for download",
+          "url": "https://music.apple.com/us/song/1447486980"
+        },
+        {
+          "type": "streaming",
+          "url": "https://tidal.com/track/101349469"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/6ahyBFv4afQMytgmpFv1G5"
+        },
+        {
+          "type": "streaming",
+          "url": "https://music.apple.com/gb/song/697319568"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/6eTGxxQxiTFE6LfZHC33Wm"
+        },
+        {
+          "type": "streaming",
+          "url": "https://tidal.com/track/125473"
+        },
+        {
+          "type": "streaming",
+          "url": "https://music.apple.com/us/song/1819001617"
+        }
+      ]
+    },
+    "release": {
+      "album_artist_name": "Sigur Rós",
+      "caa_id": 8227839938,
+      "caa_release_mbid": "4e5c0257-cf0e-3ece-95e6-bf3dc4c18f2b",
+      "mbid": "5770cb37-f0c5-3f7f-b66c-d40a0ef473a0",
+      "name": "Takk…",
+      "release_group_mbid": "47d8e9e2-dc13-3d94-afee-1f8c38cec091",
+      "year": 2005
+    }
+  },
+  "e77b161d-664d-413e-bd04-f0a8ac205735": {
+    "recording": {
+      "first_release_date": "2018-06-26",
+      "isrcs": ["USJ5G1815009"],
+      "length": 193426,
+      "name": "Nobody",
+      "rels": [
+        {
+          "artist_mbid": "005c8757-7b62-470a-b5c9-c3b3ce6bcae2",
+          "artist_name": "Philly Phatness",
+          "instrument": "horn",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "fa58cf24-0e44-421d-8519-8bf461dcfaa5",
+          "artist_name": "Mitski",
+          "type": "performer"
+        },
+        {
+          "artist_mbid": "89322f29-11d4-4dd9-919d-6aa0d11aaf6b",
+          "artist_name": "Thor Espanez",
+          "instrument": "horn",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "0aef8ffd-942e-4e03-bf4a-1749ddebc00a",
+          "artist_name": "Evan Marien",
+          "instrument": "bass",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "6e58e75a-b1b9-40bc-b227-59a3c4659eee",
+          "artist_name": "Patrick Hyland",
+          "type": "performer"
+        },
+        {
+          "artist_mbid": "8cce94a6-4bf7-4538-b26a-8d5d51340ca4",
+          "artist_name": "Ian Gray",
+          "instrument": "horn",
+          "type": "instrument"
+        },
+        {
+          "artist_mbid": "f5dee90a-7c09-4aa3-a22a-20285812acc6",
+          "artist_name": "Vincent Tampio",
+          "instrument": "horn",
+          "type": "instrument"
+        }
+      ],
+      "url_rels": [
+        {
+          "type": "free streaming",
+          "url": "https://open.spotify.com/track/2P5yIMu2DNeMXTyOANKS6k"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://www.deezer.com/track/526540822"
+        },
+        {
+          "type": "streaming",
+          "url": "https://tidal.com/track/91826116"
+        },
+        {
+          "type": "purchase for download",
+          "url": "https://mitski.bandcamp.com/track/nobody"
+        },
+        {
+          "type": "free streaming",
+          "url": "https://mitski.bandcamp.com/track/nobody"
+        },
+        {
+          "type": "purchase for download",
+          "url": "https://music.apple.com/us/song/1373892799"
+        },
+        {
+          "type": "streaming",
+          "url": "https://music.apple.com/us/song/1373892799"
+        }
+      ]
+    },
+    "release": {
+      "album_artist_name": "Mitski",
+      "caa_id": 19889831511,
+      "caa_release_mbid": "34896707-186f-4eda-aabe-61e28ea94de2",
+      "mbid": "eac526e5-ca5e-4380-94e9-f0a54702e4d6",
+      "name": "Be the Cowboy",
+      "release_group_mbid": "18564a20-d557-4f7c-81e7-8d1d40a1be55",
+      "year": 2018
+    }
+  }
+}

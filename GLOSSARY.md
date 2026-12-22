@@ -21,7 +21,7 @@ An outside account a Listener links to Loom: Spotify or ListenBrainz. Connection
 _Avoid_: Integration, login, linked account
 
 **Disconnect**:
-Unlinking one Connection. Loom deletes everything it got from that Connection and keeps the Listener's Triage decisions.
+Unlinking one Connection. Loom deletes everything it got from that Connection and keeps the Listener's Triage decisions. MusicBrainz IDs that ListenBrainz looked up for the Listener's Plays stay, since they are MusicBrainz's, not the Listener's.
 _Avoid_: Unlink, remove, log out
 
 **Leave**:

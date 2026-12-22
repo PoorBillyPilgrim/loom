@@ -1,4 +1,11 @@
-import { integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  unique,
+} from "drizzle-orm/sqlite-core";
 
 export const listeners = sqliteTable("listeners", {
   id: text("id").primaryKey(),
@@ -77,6 +84,10 @@ export const plays = sqliteTable(
     offline: integer("offline", { mode: "boolean" }),
     platform: text("platform"),
     connCountry: text("conn_country"),
+    // From MusicBrainz, when ListenBrainz matched the Play. Several artists when a track credits several
+    artistMbids: text("artist_mbids", { mode: "json" }).$type<string[]>(),
+    recordingMbid: text("recording_mbid"),
+    releaseGroupMbid: text("release_group_mbid"),
   },
   table => [
     unique("plays_listener_listened_at_track_unique").on(
@@ -84,5 +95,35 @@ export const plays = sqliteTable(
       table.listenedAt,
       table.trackName,
     ),
+    index("plays_listener_names_idx").on(
+      table.listenerId,
+      table.artistName,
+      table.trackName,
+    ),
+  ],
+);
+
+/** What ListenBrainz's metadata lookup answered for each artist and track name in a Listener's Streaming History */
+export const playLookups = sqliteTable(
+  "play_lookups",
+  {
+    listenerId: text("listener_id")
+      .notNull()
+      .references(() => listeners.id, { onDelete: "cascade" }),
+    artistName: text("artist_name").notNull(),
+    trackName: text("track_name").notNull(),
+    // too_long: over ListenBrainz's 250-character limit, so never sent
+    status: text("status", {
+      enum: ["matched", "no_match", "too_long"],
+    }).notNull(),
+    artistMbids: text("artist_mbids", { mode: "json" }).$type<string[]>(),
+    recordingMbid: text("recording_mbid"),
+    releaseGroupMbid: text("release_group_mbid"),
+    lookedUpAt: integer("looked_up_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  table => [
+    primaryKey({
+      columns: [table.listenerId, table.artistName, table.trackName],
+    }),
   ],
 );

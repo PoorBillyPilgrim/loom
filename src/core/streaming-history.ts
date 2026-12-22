@@ -1,7 +1,9 @@
 import { type } from "arktype";
 import type { LoomContext } from "@/core/context";
 import { LoomError } from "@/core/errors";
+import { fillPlays } from "@/core/match-streaming-history";
 import { isOwner } from "@/core/owner";
+import { chunks } from "@/db/chunks";
 
 export type StreamingHistoryFile = { name: string; text: string };
 
@@ -153,14 +155,6 @@ export type StreamingHistoryImport =
 // Each chunk is bound as one JSON string, since D1 allows only 100 bound parameters per statement
 const PLAYS_PER_INSERT = 1000;
 
-function chunks<T>(items: T[], size: number): T[][] {
-  const result: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    result.push(items.slice(i, i + size));
-  }
-  return result;
-}
-
 /** Skips a Play Loom already has, e.g. from an earlier upload of the same files */
 function insertPlays(ctx: LoomContext, rows: PlayRow[]) {
   const json = JSON.stringify(
@@ -199,6 +193,12 @@ function replaceListenBrainzCopies(
   ).bind(ctx.listenerId, period.start.getTime(), period.end.getTime());
 }
 
+// Joins the raw D1 batch, so the upload's Plays and their MBIDs are saved together
+function fillPlaysStatement(ctx: LoomContext) {
+  const { sql, params } = fillPlays(ctx).toSQL();
+  return ctx.env.DB.prepare(sql).bind(...params);
+}
+
 function sum(numbers: number[]) {
   return numbers.reduce((total, n) => total + n, 0);
 }
@@ -234,12 +234,16 @@ export async function importStreamingHistory(
   ).map(chunk => insertPlays(ctx, chunk));
 
   // Drizzle can't batch raw SQL on D1, so this goes to D1 directly. One batch, so a failed upload stores nothing
+  // Plays of names already looked up get their MBIDs now, since matching only starts when names are pending
   const [, ...inserted] = await ctx.env.DB.batch([
     replaceListenBrainzCopies(ctx, period),
     ...listenInserts,
     ...skipInserts,
+    fillPlaysStatement(ctx),
   ]);
-  const added = inserted.map(result => result.meta.changes);
+  const added = inserted
+    .slice(0, listenInserts.length + skipInserts.length)
+    .map(result => result.meta.changes);
   const listensAdded = sum(added.slice(0, listenInserts.length));
   const skipsAdded = sum(added.slice(listenInserts.length));
   const last = rows.reduce(
