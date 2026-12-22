@@ -2,6 +2,7 @@ import { type } from "arktype";
 import type { LoomContext } from "@/core/context";
 import { LoomError } from "@/core/errors";
 import { isOwner } from "@/core/owner";
+import { chunks } from "@/db/chunks";
 
 export type StreamingHistoryFile = { name: string; text: string };
 
@@ -152,14 +153,6 @@ export type StreamingHistoryImport =
 
 // Each chunk is bound as one JSON string, since D1 allows only 100 bound parameters per statement
 const PLAYS_PER_INSERT = 1000;
-
-function chunks<T>(items: T[], size: number): T[][] {
-  const result: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    result.push(items.slice(i, i + size));
-  }
-  return result;
-}
 
 /** Skips a Play Loom already has, e.g. from an earlier upload of the same files */
 function insertPlays(ctx: LoomContext, rows: PlayRow[]) {

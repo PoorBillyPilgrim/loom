@@ -1,10 +1,23 @@
 import {
+  and,
+  count,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
+import {
   listenBrainzConnection,
   listenBrainzCredentials,
 } from "@/core/connections";
 import type { LoomContext } from "@/core/context";
 import { LoomError } from "@/core/errors";
 import { isOwner } from "@/core/owner";
+import { chunks } from "@/db/chunks";
+import { playLookups, plays } from "@/db/schema";
 import { createPacer, type Clock } from "@/listenbrainz/client";
 import {
   lookUpRecordings,
@@ -40,16 +53,36 @@ const MAX_LOOKUP_CHARACTERS = 250;
 // Enough to fill a lookup after setting aside names that are too long or tidy alike
 const PENDING_PAIRS_PER_BATCH = 500;
 
-/** Pairs ListenBrainz hasn't been asked about, or said no match to over 7 days ago */
-const PENDING = `(l.status IS NULL OR (l.status = 'no_match' AND l.looked_up_at < ?2))`;
+// D1 allows 100 bound values per statement, and a lookup row has 8
+const LOOKUPS_PER_INSERT = 12;
 
-const PLAYS_WITH_LOOKUPS = `
-  FROM plays p
-  LEFT JOIN play_lookups l
-    ON l.listener_id = p.listener_id
-    AND l.artist_name = p.artist_name
-    AND l.track_name = p.track_name
-  WHERE p.listener_id = ?1 AND p.source = 'streaming_history'`;
+const lookupOfPlay = and(
+  eq(playLookups.listenerId, plays.listenerId),
+  eq(playLookups.artistName, plays.artistName),
+  eq(playLookups.trackName, plays.trackName),
+);
+
+function streamingHistoryOf(ctx: LoomContext) {
+  return and(
+    eq(plays.listenerId, ctx.listenerId),
+    eq(plays.source, "streaming_history"),
+  );
+}
+
+/** Pairs ListenBrainz hasn't been asked about, or said no match to over 7 days ago */
+function isPending(ctx: LoomContext) {
+  return or(
+    isNull(playLookups.status),
+    and(
+      eq(playLookups.status, "no_match"),
+      lt(playLookups.lookedUpAt, retryBefore(ctx)),
+    ),
+  );
+}
+
+function countWhere(condition: SQL | undefined) {
+  return count(sql`case when ${condition} then 1 end`);
+}
 
 // ListenBrainz counts characters the way Python does, not UTF-16 code units
 function isTooLong(pair: NamePair) {
@@ -69,62 +102,79 @@ function tidiedKey(pair: NamePair) {
 }
 
 function retryBefore(ctx: LoomContext) {
-  return ctx.now.getTime() - NO_MATCH_RETRY_MS;
+  return new Date(ctx.now.getTime() - NO_MATCH_RETRY_MS);
 }
 
-async function pendingPairs(ctx: LoomContext): Promise<NamePair[]> {
-  const { results } = await ctx.env.DB.prepare(
-    `SELECT DISTINCT p.artist_name AS artistName, p.track_name AS trackName
-    ${PLAYS_WITH_LOOKUPS} AND ${PENDING}
-    ORDER BY p.artist_name, p.track_name
-    LIMIT ?3`,
-  )
-    .bind(ctx.listenerId, retryBefore(ctx), PENDING_PAIRS_PER_BATCH)
-    .all<NamePair>();
-  return results;
+function pendingPairs(ctx: LoomContext): Promise<NamePair[]> {
+  return ctx.db
+    .selectDistinct({
+      artistName: plays.artistName,
+      trackName: plays.trackName,
+    })
+    .from(plays)
+    .leftJoin(playLookups, lookupOfPlay)
+    .where(and(streamingHistoryOf(ctx), isPending(ctx)))
+    .orderBy(plays.artistName, plays.trackName)
+    .limit(PENDING_PAIRS_PER_BATCH);
 }
 
 /** Copies matched MBIDs onto the Listener's Plays that don't have them yet */
 function fillPlays(ctx: LoomContext) {
-  return ctx.env.DB.prepare(
-    `UPDATE plays SET
-      artist_mbids = l.artist_mbids,
-      recording_mbid = l.recording_mbid,
-      release_group_mbid = l.release_group_mbid
-    FROM play_lookups l
-    WHERE plays.listener_id = ?1
-      AND plays.source = 'streaming_history'
-      AND plays.recording_mbid IS NULL
-      AND l.listener_id = plays.listener_id
-      AND l.artist_name = plays.artist_name
-      AND l.track_name = plays.track_name
-      AND l.status = 'matched'`,
-  ).bind(ctx.listenerId);
+  return ctx.db
+    .update(plays)
+    .set({
+      artistMbids: sql`${playLookups.artistMbids}`,
+      recordingMbid: sql`${playLookups.recordingMbid}`,
+      releaseGroupMbid: sql`${playLookups.releaseGroupMbid}`,
+    })
+    .from(playLookups)
+    .where(
+      and(
+        streamingHistoryOf(ctx),
+        isNull(plays.recordingMbid),
+        lookupOfPlay,
+        eq(playLookups.status, "matched"),
+      ),
+    );
+}
+
+function excluded(column: { name: string }) {
+  return sql`excluded.${sql.identifier(column.name)}`;
+}
+
+function upsertLookups(ctx: LoomContext, rows: LookupRow[]) {
+  return ctx.db
+    .insert(playLookups)
+    .values(
+      rows.map(row => ({
+        ...row,
+        listenerId: ctx.listenerId,
+        lookedUpAt: ctx.now,
+      })),
+    )
+    .onConflictDoUpdate({
+      target: [
+        playLookups.listenerId,
+        playLookups.artistName,
+        playLookups.trackName,
+      ],
+      set: {
+        status: excluded(playLookups.status),
+        artistMbids: excluded(playLookups.artistMbids),
+        recordingMbid: excluded(playLookups.recordingMbid),
+        releaseGroupMbid: excluded(playLookups.releaseGroupMbid),
+        lookedUpAt: excluded(playLookups.lookedUpAt),
+      },
+    });
 }
 
 /** One D1 batch, so a lookup's answers and the Plays they fill are saved together */
 async function saveLookups(ctx: LoomContext, rows: LookupRow[]) {
-  if (rows.length === 0) return;
-  // Bound as one JSON string, since D1 allows only 100 bound parameters per statement
-  const upsert = ctx.env.DB.prepare(
-    `INSERT INTO play_lookups (
-      listener_id, artist_name, track_name, status, artist_mbids,
-      recording_mbid, release_group_mbid, looked_up_at
-    )
-    SELECT
-      ?1, value ->> 'artistName', value ->> 'trackName', value ->> 'status',
-      value ->> 'artistMbids', value ->> 'recordingMbid',
-      value ->> 'releaseGroupMbid', ?2
-    FROM json_each(?3)
-    WHERE true
-    ON CONFLICT (listener_id, artist_name, track_name) DO UPDATE SET
-      status = excluded.status,
-      artist_mbids = excluded.artist_mbids,
-      recording_mbid = excluded.recording_mbid,
-      release_group_mbid = excluded.release_group_mbid,
-      looked_up_at = excluded.looked_up_at`,
-  ).bind(ctx.listenerId, ctx.now.getTime(), JSON.stringify(rows));
-  await ctx.env.DB.batch([upsert, fillPlays(ctx)]);
+  const [first, ...rest] = chunks(rows, LOOKUPS_PER_INSERT).map(chunk =>
+    upsertLookups(ctx, chunk),
+  );
+  if (first === undefined) return;
+  await ctx.db.batch([first, ...rest, fillPlays(ctx)]);
 }
 
 const notLookedUp =
@@ -153,22 +203,21 @@ function nextLookup(pairs: NamePair[]): Map<string, NamePair[]> {
 export async function matchProgress(ctx: LoomContext): Promise<MatchProgress> {
   if (!(await isOwner(ctx))) throw new LoomError("not_owner");
 
-  const counts = await ctx.env.DB.prepare(
-    `SELECT
-      count(*) AS plays,
-      coalesce(sum(l.status = 'matched'), 0) AS matched,
-      coalesce(sum(l.status IN ('no_match', 'too_long')), 0) AS notFound,
-      coalesce(sum(${PENDING}), 0) AS pending
-    ${PLAYS_WITH_LOOKUPS}`,
-  )
-    .bind(ctx.listenerId, retryBefore(ctx))
-    .first<Omit<MatchProgress, "listenBrainzLinked">>();
+  const [counts] = await ctx.db
+    .select({
+      plays: count(),
+      matched: countWhere(eq(playLookups.status, "matched")),
+      notFound: countWhere(
+        inArray(playLookups.status, ["no_match", "too_long"]),
+      ),
+      pending: countWhere(isPending(ctx)),
+    })
+    .from(plays)
+    .leftJoin(playLookups, lookupOfPlay)
+    .where(streamingHistoryOf(ctx));
 
   return {
-    plays: counts?.plays ?? 0,
-    matched: counts?.matched ?? 0,
-    notFound: counts?.notFound ?? 0,
-    pending: counts?.pending ?? 0,
+    ...counts,
     listenBrainzLinked: (await listenBrainzConnection(ctx)) !== null,
   };
 }
@@ -183,7 +232,7 @@ export async function matchStreamingHistory(
   if (!credentials) throw new LoomError("listenbrainz_not_connected");
 
   // A new upload's Plays of names already looked up need no request
-  await fillPlays(ctx).run();
+  await fillPlays(ctx);
 
   const pacer = createPacer(clock);
   let lookups = 0;
