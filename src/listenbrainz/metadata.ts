@@ -66,6 +66,8 @@ export async function lookUpRecordings(
 export async function releaseGroups(
   recordingMbids: string[],
   pacer: Pacer,
+  // false while the Listener waits on the page
+  { retry = true }: { retry?: boolean } = {},
 ): Promise<Map<string, string>> {
   if (recordingMbids.length === 0) return new Map();
 
@@ -74,7 +76,10 @@ export async function releaseGroups(
     pacer,
     "/1/metadata/recording/",
     null,
-    { params: { recording_mbids: recordingMbids.join(","), inc: "release" } },
+    {
+      params: { recording_mbids: recordingMbids.join(","), inc: "release" },
+      retry,
+    },
   );
 
   const groups = new Map<string, string>();

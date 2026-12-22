@@ -22,6 +22,13 @@
       "when": 1797878974878,
       "tag": "0002_play_lookups",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797965809971,
+      "tag": "0003_listens_fetched_at",
+      "breakpoints": true
     }
   ]
 }

@@ -37,6 +37,8 @@ export const connections = sqliteTable(
       mode: "timestamp_ms",
     }),
     linkedAt: integer("linked_at", { mode: "timestamp_ms" }).notNull(),
+    // ListenBrainz only: when Loom last finished fetching new Listens
+    listensFetchedAt: integer("listens_fetched_at", { mode: "timestamp_ms" }),
   },
   table => [
     unique("connections_listener_kind_unique").on(table.listenerId, table.kind),
