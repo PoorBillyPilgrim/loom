@@ -21,6 +21,7 @@ import { playLookups, plays } from "@/db/schema";
 import { createPacer, type Clock } from "@/listenbrainz/client";
 import {
   lookUpRecordings,
+  MAX_LOOKUP_CHARACTERS,
   MAX_LOOKUPS_PER_REQUEST,
   releaseGroups,
   type NamePair,
@@ -48,8 +49,6 @@ type LookupRow = NamePair & {
 const LOOKUPS_PER_STEP = 5;
 // MusicBrainz may add a missing artist or track later
 const NO_MATCH_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
-// ListenBrainz refuses the whole batch when artist and track names together are longer
-const MAX_LOOKUP_CHARACTERS = 250;
 // Enough to fill a lookup after setting aside names that are too long or tidy alike
 const PENDING_PAIRS_PER_BATCH = 500;
 

@@ -6,6 +6,8 @@ export type RecordingMatch = { artistMbids: string[]; recordingMbid: string };
 
 // ListenBrainz refuses the whole request above this
 export const MAX_LOOKUPS_PER_REQUEST = 50;
+// ListenBrainz refuses the whole request when artist and track names together are longer
+export const MAX_LOOKUP_CHARACTERS = 250;
 
 // A no match carries only the echoed names and index
 type LookupEntry = {
