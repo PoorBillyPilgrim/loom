@@ -19,7 +19,8 @@
     "format:check": "prettier --check .",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply loom --local",
-    "ask": "tsx scripts/ask/run.ts"
+    "ask": "tsx scripts/ask/run.ts",
+    "record:listenbrainz-lookup": "tsx scripts/record/listenbrainz-lookup.ts"
   },
   "dependencies": {
     "@mantine/core": "^9.8.2",
