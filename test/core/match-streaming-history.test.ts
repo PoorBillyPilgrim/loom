@@ -32,6 +32,7 @@ const QUEEN = "0383dadf-2a4e-4d10-a46a-e9e041da8eb3";
 const DAVID_BOWIE = "5441c29d-3602-4898-b1a1-b77fa23b8e50";
 const UNDER_PRESSURE = "32c7e292-14f1-4080-bddf-ef852e0a4c59";
 const HOT_SPACE_GROUP = "3918b90b-340e-3779-9d7e-ba1593653498";
+const HOPPIPOLLA = "d9642fee-939d-4357-b697-b55f9be3a17e";
 
 // Matching's waits don't need to pass in tests
 const instantClock: Clock = { now: () => 0, sleep: () => Promise.resolve() };
@@ -261,6 +262,56 @@ describe("matchStreamingHistory", () => {
     }
   });
 
+  it("sends names ListenBrainz tidies alike once, with letters spelled the way it spells them", async () => {
+    const songs = [
+      { artist: "Sigur Rós", track: "Hoppípolla" },
+      { artist: "Sigur Røs", track: "Hoppipolla" },
+    ];
+    await upload(songs);
+    const log = listenBrainzMatches();
+
+    await step();
+
+    expect(sentCount(log)).toEqual([1]);
+    for (const song of songs) {
+      expect(await playOf("alice", song)).toMatchObject([
+        { recordingMbid: HOPPIPOLLA },
+      ]);
+    }
+  });
+
+  it("sends names that differ by an underscore apart, as ListenBrainz keeps it", async () => {
+    await upload([
+      { artist: "BigThief", track: "Not" },
+      { artist: "Big_Thief", track: "Not" },
+    ]);
+    const log = listenBrainzMatches();
+
+    await step();
+
+    expect(sentCount(log)).toEqual([2]);
+    expect(
+      await playOf("alice", { artist: "BigThief", track: "Not" }),
+    ).toMatchObject([{ recordingMbid: NOT }]);
+    expect(
+      await playOf("alice", { artist: "Big_Thief", track: "Not" }),
+    ).toMatchObject([{ recordingMbid: null }]);
+  });
+
+  it("sends a whitespace-only name, which ListenBrainz answers with no match", async () => {
+    await upload([{ artist: " ", track: "Not" }]);
+    const log = listenBrainzMatches();
+
+    await step();
+
+    expect(log.lookups).toEqual([
+      [{ artist_name: " ", recording_name: "Not" }],
+    ]);
+    expect(await lookupsOf("alice")).toMatchObject([
+      { artistName: " ", status: "no_match" },
+    ]);
+  });
+
   it("never sends a pair over 250 characters", async () => {
     const tooLong = { artist: "A".repeat(200), track: "B".repeat(51) };
     await upload([tooLong]);
@@ -308,6 +359,25 @@ describe("matchStreamingHistory", () => {
       track: "Not",
     });
     expect(bigThief.map(play => play.recordingMbid)).toEqual([NOT, NOT]);
+  });
+
+  it("gives a later upload's Plays the MBIDs already looked up, with no step", async () => {
+    await upload([{ artist: "Big Thief", track: "Not" }]);
+    listenBrainzMatches();
+    await step();
+
+    await upload([{ artist: "Big Thief", track: "Not" }]);
+
+    const bigThief = await playOf("alice", {
+      artist: "Big Thief",
+      track: "Not",
+    });
+    expect(bigThief.map(play => play.recordingMbid)).toEqual([NOT, NOT]);
+    expect(await matchProgress(context())).toMatchObject({
+      plays: 2,
+      matched: 2,
+      pending: 0,
+    });
   });
 
   it("asks again about a no match after 7 days", async () => {
@@ -500,7 +570,13 @@ describe("matchProgress", () => {
 
     expect(
       await matchProgress(context("alice", new Date(NOW.getTime() + 8 * DAY))),
-    ).toMatchObject({ notFound: 2, pending: 1 });
+    ).toEqual({
+      plays: 4,
+      matched: 2,
+      notFound: 1,
+      pending: 1,
+      listenBrainzLinked: true,
+    });
   });
 
   it("says when ListenBrainz isn't linked", async () => {

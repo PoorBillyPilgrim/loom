@@ -23,7 +23,13 @@ import {
   redirect,
   useNavigate,
 } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { LoomErrorCode } from "@/core/errors";
 import type { MatchProgress } from "@/core/match-streaming-history";
 import { MESSAGES } from "@/core/messages";
@@ -33,6 +39,11 @@ import { runMatchStep } from "@/server/match";
 import { getLoginState } from "@/server/session";
 import { uploadStreamingHistory } from "@/server/upload";
 import { LogoutButton } from "@/ui/LogoutButton";
+import {
+  createMatchRunner,
+  startMatchingAfterUpload,
+  type MatchError,
+} from "@/ui/matching";
 
 // Where Spotify takes requests for Extended streaming history
 const SPOTIFY_PRIVACY_URL = "https://www.spotify.com/account/privacy/";
@@ -119,14 +130,10 @@ function StreamingHistorySection() {
       }
       if (!result.value.ok) return;
       setFiles([]);
-      // Matching starts on its own after an upload, when there's something to match
-      const progress = await queryClient.query({
-        ...matchProgressQuery(),
-        staleTime: 0,
-      });
-      if (progress.ok && progress.value.listenBrainzLinked) {
-        if (progress.value.pending > 0) void matching.run();
-      }
+      void startMatchingAfterUpload(
+        () => queryClient.query({ ...matchProgressQuery(), staleTime: 0 }),
+        matching.run,
+      );
     },
   });
 
@@ -186,7 +193,7 @@ type Matching = ReturnType<typeof useMatching>;
 function useMatching(queryClient: QueryClient) {
   const navigate = useNavigate();
   const [running, setRunning] = useState(false);
-  const [error, setError] = useState<LoomErrorCode | "failed" | null>(null);
+  const [error, setError] = useState<MatchError | null>(null);
   const closed = useRef(false);
   useEffect(() => {
     closed.current = false;
@@ -195,31 +202,28 @@ function useMatching(queryClient: QueryClient) {
     };
   }, []);
 
-  async function run() {
-    setRunning(true);
-    setError(null);
-    try {
-      while (!closed.current) {
-        const result = await runMatchStep();
-        if (!result.ok) {
-          if (
-            result.error === "not_signed_in" ||
-            result.error === "not_owner"
-          ) {
-            await navigate({ to: "/" });
-          }
-          setError(result.error);
-          return;
-        }
+  const runner = useRef<(() => Promise<void>) | null>(null);
+  // One runner per page, so a click or upload while matching runs starts no second loop
+  const run = useCallback(() => {
+    runner.current ??= createMatchRunner({
+      step: () => runMatchStep(),
+      onProgress: result => {
         queryClient.setQueryData(matchProgressQuery().queryKey, result);
-        if (result.value.pending === 0) return;
-      }
-    } catch {
-      setError("failed");
-    } finally {
-      setRunning(false);
-    }
-  }
+      },
+      onError: async matchError => {
+        if (matchError === "not_signed_in" || matchError === "not_owner") {
+          await navigate({ to: "/" });
+        }
+        setError(matchError);
+      },
+      onRunningChange: isRunning => {
+        setRunning(isRunning);
+        if (isRunning) setError(null);
+      },
+      isClosed: () => closed.current,
+    });
+    return runner.current();
+  }, [navigate, queryClient]);
 
   return { run, running, error };
 }

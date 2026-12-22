@@ -64,11 +64,11 @@ Loom matches Streaming History Plays to MusicBrainz with ListenBrainz's metadata
 
 - **A token is required**, as `Authorization: Token <token>`. Without it the answer is a 401. ListenBrainz added this in December 2025 because of AI scrapers.
 - The body is `{"recordings": [{"artist_name": "…", "recording_name": "…"}]}`. `release_name` is optional. **Leave the key out rather than sending null**: the server reads null as a name and fails the whole batch with a 500.
-- More than 50 entries, or an empty or missing artist or track name, is a 400 for the whole request.
+- More than 50 entries, or an empty or missing artist or track name, is a 400 for the whole request. **Empty means `""`**: names aren't trimmed, so a whitespace-only name passes, tidies to nothing and comes back as a no match. Loom guards every 400 the lookup can raise before sending.
 - **The 250-character limit covers the artist, track and album names added together**, counted in characters, not bytes. One entry over it is a 400 for the whole batch, so Loom never sends one.
 - The answer is an array in the order sent, and every entry has an `index`. A match has `artist_mbids` (several for a shared credit, e.g. "Queen & David Bowie"), `artist_credit_name`, `recording_mbid`, `recording_name`, `release_mbid` and `release_name`. **A no match is still there**, with only the `*_arg` echo fields and `index`.
 - There's no confidence score.
-- **Names are compared after tidying**: lowercased, with accents and punctuation stripped. Two entries in one batch that tidy to the same thing collide, and only one gets the match, so Loom sends each tidied name once.
+- **Names are compared after tidying**: the key is `unidecode(re.sub(r"\W+", "", artist + track).lower())` (`listenbrainz/db/listen_mapping.py`). Spaces and punctuation go, `_` stays, and unidecode spells accented letters and other scripts in Latin letters (e.g. "ø" → "o", "ß" → "ss"). Two entries in one batch with the same key collide, and **only the last gets the match**. The others come back as no match. So Loom sends each tidied name once. Loom folds accents and the Latin letters unidecode spells differently, but not other scripts, where a missed collision waits for the 7-day retry.
 - **Matching is exact-only for now.** ListenBrainz switched off its fuzzy stage in December 2025, both for this lookup and for its own listens. "Fleetwood Mac – Dreams - 2004 Remaster", Spotify's title style, comes back unmatched.
 - Sending `release_name` adds an artist+track+album step before artist+track. ListenBrainz ignores the album for its own listens, so Loom leaves it out to agree with them. Without it, `release_mbid` is the recording's canonical release.
 

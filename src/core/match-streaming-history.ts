@@ -2,7 +2,7 @@ import {
   and,
   count,
   eq,
-  inArray,
+  gte,
   isNull,
   lt,
   or,
@@ -79,6 +79,17 @@ function isPending(ctx: LoomContext) {
   );
 }
 
+/** No match within the last 7 days, or never sent. An older no match is pending instead */
+function isNotFound(ctx: LoomContext) {
+  return or(
+    eq(playLookups.status, "too_long"),
+    and(
+      eq(playLookups.status, "no_match"),
+      gte(playLookups.lookedUpAt, retryBefore(ctx)),
+    ),
+  );
+}
+
 function countWhere(condition: SQL | undefined) {
   return count(sql`case when ${condition} then 1 end`);
 }
@@ -91,13 +102,29 @@ function isTooLong(pair: NamePair) {
   );
 }
 
-// ListenBrainz compares names lowercased, without accents or punctuation, so two that tidy alike collide in one lookup
+// How ListenBrainz spells Latin letters that have no accent to strip, e.g. "Røs" -> "ros"
+const LATIN_LETTERS: Record<string, string> = {
+  ø: "o",
+  æ: "ae",
+  œ: "oe",
+  ß: "ss",
+  ł: "l",
+  đ: "d",
+  ð: "d",
+  þ: "th",
+  ı: "i",
+};
+
+// ListenBrainz compares artist and track names joined, lowercased, without accents or punctuation, and keeps "_".
+// Two that tidy alike collide in one lookup, and only the last gets the match.
+// It also spells other scripts in Latin letters. Loom doesn't, so a missed collision there waits for the 7-day retry
 function tidiedKey(pair: NamePair) {
   return (pair.artistName + pair.trackName)
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, "");
+    .replace(/[øæœßłđðþı]/gu, letter => LATIN_LETTERS[letter])
+    .replace(/[^\p{L}\p{N}_]/gu, "");
 }
 
 function retryBefore(ctx: LoomContext) {
@@ -118,7 +145,7 @@ function pendingPairs(ctx: LoomContext): Promise<NamePair[]> {
 }
 
 /** Copies matched MBIDs onto the Listener's Plays that don't have them yet */
-function fillPlays(ctx: LoomContext) {
+export function fillPlays(ctx: LoomContext) {
   return ctx.db
     .update(plays)
     .set({
@@ -206,9 +233,7 @@ export async function matchProgress(ctx: LoomContext): Promise<MatchProgress> {
     .select({
       plays: count(),
       matched: countWhere(eq(playLookups.status, "matched")),
-      notFound: countWhere(
-        inArray(playLookups.status, ["no_match", "too_long"]),
-      ),
+      notFound: countWhere(isNotFound(ctx)),
       pending: countWhere(isPending(ctx)),
     })
     .from(plays)
@@ -229,9 +254,6 @@ export async function matchStreamingHistory(
   if (!(await isOwner(ctx))) throw new LoomError("not_owner");
   const credentials = await listenBrainzCredentials(ctx);
   if (!credentials) throw new LoomError("listenbrainz_not_connected");
-
-  // A new upload's Plays of names already looked up need no request
-  await fillPlays(ctx);
 
   const pacer = createPacer(clock);
   let lookups = 0;

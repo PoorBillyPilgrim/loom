@@ -92,14 +92,15 @@ async function send(
     .map(name => `${name} ${response.headers.get(`X-RateLimit-${name}`)}`)
     .join(", ");
   console.log(`${response.status} ${pathAndQuery} (rate limit: ${limits})`);
-  if (!response.headers.get("Content-Type")?.includes("json")) {
-    throw new Stop(
-      "ListenBrainz answered with its browser check, not JSON. Try again in a few minutes.",
-    );
-  }
   if (!response.ok) {
     throw new Stop(
       `ListenBrainz answered ${response.status}: ${await response.text()}`,
+    );
+  }
+  // The browser check answers 200 with an HTML page
+  if (!response.headers.get("Content-Type")?.includes("json")) {
+    throw new Stop(
+      "ListenBrainz answered with its browser check, not JSON. Try again in a few minutes.",
     );
   }
   return response.json();

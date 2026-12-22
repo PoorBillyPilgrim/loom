@@ -40,13 +40,27 @@ export type ListenBrainzLog = {
   recordingRequests: string[][];
 };
 
-// ListenBrainz compares names lowercased, without accents or punctuation
+// unidecode's spelling of Latin letters that have no accent to strip
+const LATIN_LETTERS: Record<string, string> = {
+  ø: "o",
+  æ: "ae",
+  œ: "oe",
+  ß: "ss",
+  ł: "l",
+  đ: "d",
+  ð: "d",
+  þ: "th",
+  ı: "i",
+};
+
+// ListenBrainz's key: unidecode(re.sub(r"\W+", "", artist + track).lower()). Python's \w keeps "_"
 function tidy(text: string) {
   return text
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, "");
+    .replace(/[øæœßłđðþı]/gu, letter => LATIN_LETTERS[letter])
+    .replace(/[^\p{L}\p{N}_]/gu, "");
 }
 
 const RECORDED_MATCHES = new Map(
@@ -92,6 +106,13 @@ export function listenBrainzMatches({
       log.lookups.push(recordings);
       log.lookupAuthorizations.push(request.headers.get("Authorization"));
       if (failLookup(call)) return unavailable();
+      // Of entries that tidy alike, ListenBrainz gives the match to the last one only
+      const lastWithKey = new Map(
+        recordings.map((sent, index) => [
+          tidy(sent.artist_name + sent.recording_name),
+          index,
+        ]),
+      );
       return HttpResponse.json(
         recordings.map((sent, index) => {
           const echo = {
@@ -100,9 +121,11 @@ export function listenBrainzMatches({
             release_name_arg: null,
             index,
           };
-          const match = knows
-            ? RECORDED_MATCHES.get(tidy(sent.artist_name + sent.recording_name))
-            : undefined;
+          const key = tidy(sent.artist_name + sent.recording_name);
+          const match =
+            knows && lastWithKey.get(key) === index
+              ? RECORDED_MATCHES.get(key)
+              : undefined;
           return match ? { ...match, ...echo } : echo;
         }),
       );
