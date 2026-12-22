@@ -38,6 +38,7 @@ import { matchProgressQuery } from "@/queries/match";
 import { runMatchStep } from "@/server/match";
 import { getLoginState } from "@/server/session";
 import { uploadStreamingHistory } from "@/server/upload";
+import { count, formatDate } from "@/ui/format";
 import { LogoutButton } from "@/ui/LogoutButton";
 import {
   createMatchRunner,
@@ -309,16 +310,4 @@ function importMessage(result: StreamingHistoryImport): ReactNode {
       {result.alreadyInLoom === 1 ? "was" : "were"} already in Loom.
     </Alert>
   );
-}
-
-function count(n: number, noun: string) {
-  return `${n.toLocaleString()} ${noun}${n === 1 ? "" : "s"}`;
-}
-
-function formatDate(date: Date) {
-  return date.toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
 }
