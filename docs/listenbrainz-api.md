@@ -24,7 +24,7 @@ A 429 means the rate limit was hit. Every response carries `X-RateLimit-Limit`, 
 
 Loom doesn't retry a 429 while the Listener waits. It shows "ListenBrainz is busy. Try again in a minute." A 5xx or a failed request shows "ListenBrainz isn't responding. Try again later."
 
-Matching Streaming History to MusicBrainz is the exception, because it runs for minutes while the Upload page shows progress. It keeps requests at least 1 second apart, waits `X-RateLimit-Reset-In` when `X-RateLimit-Remaining` reaches 0, and on a 429 waits `X-RateLimit-Reset-In` and carries on. A user token doesn't raise the limit. On 2026-12-21 a token got 30 requests per window, with `Reset-In` counting down from about 10 seconds.
+Matching Streaming History to MusicBrainz is the exception, because it runs for minutes while the Upload page shows progress. It keeps requests at least 1 second apart and waits `X-RateLimit-Reset-In` when `X-RateLimit-Remaining` reaches 0. On a 429 it waits `X-RateLimit-Reset-In` and carries on, up to 3 times in a row, then stops with "ListenBrainz is busy. Try again in a minute." A 5xx, a failed request or the browser check is tried again after 5, 15 and 45 seconds before the run stops with "ListenBrainz isn't responding. Try again later." Plays matched before it stopped stay matched. A 401 means ListenBrainz no longer accepts the token, e.g. the Listener reset it, and the Upload page asks them to link ListenBrainz again. A user token doesn't raise the limit. On 2026-12-21 a token got 30 requests per window, with `Reset-In` counting down from about 10 seconds.
 
 ## Browser check
 
