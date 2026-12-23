@@ -119,6 +119,9 @@ export async function validateToken(
     : null;
 }
 
+/** What Loom fetches a Listener's ListenBrainz data with */
+export type ListenBrainzCredentials = { username: string; token: string };
+
 export type Clock = {
   sleep: (ms: number) => Promise<void>;
   now: () => number;

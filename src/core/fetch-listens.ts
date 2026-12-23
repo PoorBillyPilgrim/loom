@@ -1,5 +1,5 @@
 import { and, desc, eq, max } from "drizzle-orm";
-import { decryptToken } from "@/auth/crypto";
+import { listenBrainzCredentials, listenBrainzOf } from "@/core/connections";
 import type { LoomContext } from "@/core/context";
 import { connections, plays } from "@/db/schema";
 import { type Clock, createPacer } from "@/listenbrainz/client";
@@ -18,21 +18,14 @@ export type ListensFetch =
 
 const FETCH_AT_MOST_EVERY_MS = 15 * 60 * 1000;
 
-async function listenBrainzConnectionRow(ctx: LoomContext) {
+async function fetchTimes(ctx: LoomContext) {
   const [connection] = await ctx.db
     .select({
-      username: connections.externalAccountId,
-      tokenEnc: connections.accessTokenEnc,
       linkedAt: connections.linkedAt,
       listensFetchedAt: connections.listensFetchedAt,
     })
     .from(connections)
-    .where(
-      and(
-        eq(connections.listenerId, ctx.listenerId),
-        eq(connections.kind, "listenbrainz"),
-      ),
-    );
+    .where(listenBrainzOf(ctx));
   return connection;
 }
 
@@ -96,9 +89,9 @@ export async function fetchNewListens(
   ctx: LoomContext,
   { clock }: { clock?: Clock } = {},
 ): Promise<ListensFetch> {
-  const connection = await listenBrainzConnectionRow(ctx);
-  if (!connection?.tokenEnc) return { status: "not_connected" };
-  const { listensFetchedAt } = connection;
+  const credentials = await listenBrainzCredentials(ctx);
+  if (!credentials) return { status: "not_connected" };
+  const { linkedAt, listensFetchedAt } = await fetchTimes(ctx);
   if (
     listensFetchedAt &&
     ctx.now.getTime() - listensFetchedAt.getTime() < FETCH_AT_MOST_EVERY_MS
@@ -106,19 +99,15 @@ export async function fetchNewListens(
     return { status: "recent" };
   }
 
-  const token = await decryptToken(
-    connection.tokenEnc,
-    ctx.env.TOKEN_ENCRYPTION_KEY,
-  );
   const newest = await newestPlayAt(ctx);
   // min_ts means strictly after, so one second earlier catches a Listen in the same second
-  let minTs = newest ? seconds(newest) - 1 : seconds(connection.linkedAt);
+  let minTs = newest ? seconds(newest) - 1 : seconds(linkedAt);
   const periodEnd = await streamingHistoryEnd(ctx);
   const pacer = createPacer(clock);
   let added = 0;
 
   for (;;) {
-    const page = await listensPage(connection.username, token, minTs, pacer);
+    const page = await listensPage(credentials, minTs, pacer);
 
     // Streaming History is authoritative for its period, and ListenBrainz stamps Spotify plays when they stopped (ADR 0011)
     const kept = page.filter(
@@ -161,11 +150,6 @@ export async function fetchNewListens(
   await ctx.db
     .update(connections)
     .set({ listensFetchedAt: ctx.now })
-    .where(
-      and(
-        eq(connections.listenerId, ctx.listenerId),
-        eq(connections.kind, "listenbrainz"),
-      ),
-    );
+    .where(listenBrainzOf(ctx));
   return { status: "fetched", added };
 }

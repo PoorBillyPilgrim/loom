@@ -12,6 +12,7 @@ const LISTENS_URL = "https://api.listenbrainz.org/1/user/:user/listens";
 const USER_AGENT = `Loom/${version} ( https://github.com/PoorBillyPilgrim/loom )`;
 const TOKEN = "6f1d2c3b-0a9e-4b8d-9c7f-1e2d3c4b5a69";
 const MIN_TS = 1797757199;
+const ALICE = { username: "lb-alice", token: TOKEN };
 
 const BIG_THIEF = "9f81247f-7f57-42f3-a8ba-75bef554e591";
 const NOT = "d7a83b9e-3623-4a2f-8a19-715a8ae374a5";
@@ -57,7 +58,7 @@ describe("listensPage", () => {
   it("asks for 1,000 listens after min_ts, with the token", async () => {
     listensAnswer(() => HttpResponse.json(page));
 
-    await listensPage("lb-alice", TOKEN, MIN_TS, pacer);
+    await listensPage(ALICE, MIN_TS, pacer);
 
     expect(sent).toHaveLength(1);
     expect(sent[0].url.pathname).toBe("/1/user/lb-alice/listens");
@@ -72,7 +73,7 @@ describe("listensPage", () => {
   it("escapes the username in the path", async () => {
     listensAnswer(() => HttpResponse.json(page));
 
-    await listensPage("lb alice/2", TOKEN, MIN_TS, pacer);
+    await listensPage({ username: "lb alice/2", token: TOKEN }, MIN_TS, pacer);
 
     expect(sent).toHaveLength(1);
     expect(sent[0].url.pathname).toBe("/1/user/lb%20alice%2F2/listens");
@@ -81,7 +82,7 @@ describe("listensPage", () => {
   it("reads each listen's names, album, MBIDs and where ListenBrainz got it", async () => {
     listensAnswer(() => HttpResponse.json(page));
 
-    const listens = await listensPage("lb-alice", TOKEN, MIN_TS, pacer);
+    const listens = await listensPage(ALICE, MIN_TS, pacer);
 
     expect(listens).toEqual([
       // Not matched, from a player that sends no music service
@@ -133,7 +134,7 @@ describe("listensPage", () => {
       }),
     );
 
-    const listens = await listensPage("lb-alice", TOKEN, MIN_TS, pacer);
+    const listens = await listensPage(ALICE, MIN_TS, pacer);
 
     expect(listens).toMatchObject([{ trackName: "Lanterns", albumName: null }]);
   });
@@ -145,7 +146,7 @@ describe("listensPage", () => {
       }),
     );
 
-    expect(await listensPage("lb-alice", TOKEN, MIN_TS, pacer)).toEqual([]);
+    expect(await listensPage(ALICE, MIN_TS, pacer)).toEqual([]);
     expect(sent).toHaveLength(1);
   });
 
@@ -153,7 +154,7 @@ describe("listensPage", () => {
   it("fails on an answer without listens rather than reading it as none", async () => {
     listensAnswer(() => HttpResponse.json({ payload: { count: 0 } }));
 
-    await expect(listensPage("lb-alice", TOKEN, MIN_TS, pacer)).rejects.toEqual(
+    await expect(listensPage(ALICE, MIN_TS, pacer)).rejects.toEqual(
       new LoomError("listenbrainz_unavailable"),
     );
   });
@@ -162,7 +163,7 @@ describe("listensPage", () => {
   it("stops at the first 429 as busy", async () => {
     listensAnswer(status(429));
 
-    await expect(listensPage("lb-alice", TOKEN, MIN_TS, pacer)).rejects.toEqual(
+    await expect(listensPage(ALICE, MIN_TS, pacer)).rejects.toEqual(
       new LoomError("listenbrainz_rate_limited"),
     );
     expect(sent).toHaveLength(1);
@@ -171,7 +172,7 @@ describe("listensPage", () => {
   it("stops at the first 503 as not responding", async () => {
     listensAnswer(status(503));
 
-    await expect(listensPage("lb-alice", TOKEN, MIN_TS, pacer)).rejects.toEqual(
+    await expect(listensPage(ALICE, MIN_TS, pacer)).rejects.toEqual(
       new LoomError("listenbrainz_unavailable"),
     );
     expect(sent).toHaveLength(1);
@@ -185,7 +186,7 @@ describe("listensPage", () => {
         }),
     );
 
-    await expect(listensPage("lb-alice", TOKEN, MIN_TS, pacer)).rejects.toEqual(
+    await expect(listensPage(ALICE, MIN_TS, pacer)).rejects.toEqual(
       new LoomError("listenbrainz_unavailable"),
     );
     expect(sent).toHaveLength(1);
@@ -194,7 +195,7 @@ describe("listensPage", () => {
   it("reads a 404 as the account being gone", async () => {
     listensAnswer(status(404));
 
-    await expect(listensPage("lb-alice", TOKEN, MIN_TS, pacer)).rejects.toEqual(
+    await expect(listensPage(ALICE, MIN_TS, pacer)).rejects.toEqual(
       new LoomError("listenbrainz_account_not_found"),
     );
   });

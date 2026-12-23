@@ -1,6 +1,10 @@
 import { type } from "arktype";
 import { LoomError } from "@/core/errors";
-import { listenBrainzPaced, type Pacer } from "@/listenbrainz/client";
+import {
+  type ListenBrainzCredentials,
+  listenBrainzPaced,
+  type Pacer,
+} from "@/listenbrainz/client";
 
 // ListenBrainz quietly cuts a larger count to this
 export const LISTENS_PER_PAGE = 1000;
@@ -40,8 +44,7 @@ const listensAnswer = type({
 
 /** Up to 1,000 of the Listener's listens after minTs (seconds), the oldest first in time, sorted newest first */
 export async function listensPage(
-  username: string,
-  token: string,
+  { username, token }: ListenBrainzCredentials,
   minTs: number,
   pacer: Pacer,
 ): Promise<FetchedListen[]> {

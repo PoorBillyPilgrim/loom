@@ -1,4 +1,5 @@
 import { and, count, eq, max } from "drizzle-orm";
+import { listenBrainzOf } from "@/core/connections";
 import type { LoomContext } from "@/core/context";
 import { connections, plays } from "@/db/schema";
 
@@ -23,12 +24,7 @@ export async function listeningSummary(
       tokenEnc: connections.accessTokenEnc,
     })
     .from(connections)
-    .where(
-      and(
-        eq(connections.listenerId, ctx.listenerId),
-        eq(connections.kind, "listenbrainz"),
-      ),
-    );
+    .where(listenBrainzOf(ctx));
 
   return {
     listens: listens.count,

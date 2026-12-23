@@ -3,7 +3,18 @@ import { decryptToken, encryptToken } from "@/auth/crypto";
 import type { LoomContext } from "@/core/context";
 import { LoomError } from "@/core/errors";
 import { connections } from "@/db/schema";
-import { validateToken } from "@/listenbrainz/client";
+import {
+  type ListenBrainzCredentials,
+  validateToken,
+} from "@/listenbrainz/client";
+
+/** Filters to the Listener's ListenBrainz Connection */
+export function listenBrainzOf(ctx: LoomContext) {
+  return and(
+    eq(connections.listenerId, ctx.listenerId),
+    eq(connections.kind, "listenbrainz"),
+  );
+}
 
 export async function connectListenBrainz(
   ctx: LoomContext,
@@ -55,19 +66,14 @@ export async function connectListenBrainz(
 /** The username and token Loom fetches the Listener's ListenBrainz data with */
 export async function listenBrainzCredentials(
   ctx: LoomContext,
-): Promise<{ username: string; token: string } | null> {
+): Promise<ListenBrainzCredentials | null> {
   const [connection] = await ctx.db
     .select({
       username: connections.externalAccountId,
       tokenEnc: connections.accessTokenEnc,
     })
     .from(connections)
-    .where(
-      and(
-        eq(connections.listenerId, ctx.listenerId),
-        eq(connections.kind, "listenbrainz"),
-      ),
-    );
+    .where(listenBrainzOf(ctx));
   if (!connection?.tokenEnc) return null;
   return {
     username: connection.username,
@@ -84,11 +90,6 @@ export async function listenBrainzConnection(
   const [connection] = await ctx.db
     .select({ username: connections.externalAccountId })
     .from(connections)
-    .where(
-      and(
-        eq(connections.listenerId, ctx.listenerId),
-        eq(connections.kind, "listenbrainz"),
-      ),
-    );
+    .where(listenBrainzOf(ctx));
   return connection ?? null;
 }
