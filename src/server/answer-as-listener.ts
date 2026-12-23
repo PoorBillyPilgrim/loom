@@ -1,13 +1,11 @@
 import { ask } from "@/core/ask";
 import type { LoomContext } from "@/core/context";
-import { LoomError, type LoomErrorCode, type Result } from "@/core/errors";
+import { LoomError, type Result } from "@/core/errors";
 import { fetchNewListens } from "@/core/fetch-listens";
-import { MESSAGES } from "@/core/messages";
+import { messageFor } from "@/core/messages";
 import { toolCallLabel } from "@/core/tool-call-label";
 import { asListener } from "@/server/as-listener";
 import type { Answer, ConversationInput } from "@/server/conversation";
-
-const FETCH_MESSAGES: Partial<Record<LoomErrorCode, string>> = MESSAGES;
 
 /** Fetches new Listens, or says why it couldn't. The question is answered either way */
 async function fetchNotice(ctx: LoomContext): Promise<string | undefined> {
@@ -20,7 +18,7 @@ async function fetchNotice(ctx: LoomContext): Promise<string | undefined> {
       console.error("Couldn't fetch new Listens", error);
       return "Couldn't fetch new Listens.";
     }
-    const reason = FETCH_MESSAGES[error.code];
+    const reason = messageFor(error.code);
     return reason
       ? `Couldn't fetch new Listens. ${reason}`
       : "Couldn't fetch new Listens.";

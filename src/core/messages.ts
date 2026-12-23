@@ -12,3 +12,8 @@ export const MESSAGES = {
 } satisfies Partial<Record<LoomErrorCode, string>>;
 
 export const COULDNT_ANSWER = "Loom couldn't answer that.";
+
+/** The plain message for an error code, if the Listener should see one */
+export function messageFor(code: LoomErrorCode): string | undefined {
+  return (MESSAGES as Partial<Record<LoomErrorCode, string>>)[code];
+}

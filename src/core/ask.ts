@@ -7,8 +7,8 @@ import {
 import { listenBrainzCredentials } from "@/core/connections";
 import type { ConversationMessage } from "@/core/conversation-message";
 import type { LoomContext } from "@/core/context";
-import { LoomError, type LoomErrorCode } from "@/core/errors";
-import { COULDNT_ANSWER, MESSAGES } from "@/core/messages";
+import { LoomError } from "@/core/errors";
+import { COULDNT_ANSWER, MESSAGES, messageFor } from "@/core/messages";
 import { chat, type OllamaMessage, type Usage } from "@/ollama/client";
 
 export type { ConversationMessage, StatRow, ToolCall };
@@ -89,14 +89,10 @@ export async function ask(
     }
   } catch (error) {
     const message =
-      error instanceof LoomError ? plainMessage(error.code) : undefined;
+      error instanceof LoomError ? messageFor(error.code) : undefined;
     if (message) return { ...result, answer: message };
     throw error;
   }
-}
-
-function plainMessage(code: LoomErrorCode): string | undefined {
-  return (MESSAGES as Partial<Record<LoomErrorCode, string>>)[code];
 }
 
 function systemPrompt(now: Date, timeZone: string) {

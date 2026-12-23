@@ -21,9 +21,8 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 import { useEffect, useRef, type ReactNode } from "react";
-import type { LoomErrorCode } from "@/core/errors";
 import type { ListeningSummary } from "@/core/listening";
-import { MESSAGES } from "@/core/messages";
+import { messageFor } from "@/core/messages";
 import { listeningSummaryQuery } from "@/queries/listening";
 import { fetchListens } from "@/server/listening";
 import { getLoginState } from "@/server/session";
@@ -31,8 +30,6 @@ import { count, formatDate } from "@/ui/format";
 import { LogoutButton } from "@/ui/LogoutButton";
 
 const FETCH_FAILED = "Fetching new Listens failed. Try again.";
-
-const FETCH_ERRORS: Partial<Record<LoomErrorCode, string>> = MESSAGES;
 
 export const Route = createFileRoute("/listening")({
   beforeLoad: async () => {
@@ -93,7 +90,7 @@ function ListensCard({ summary }: { summary: ListeningSummary }) {
   } else if (fetching.data && !fetching.data.ok) {
     status = (
       <Alert color="red">
-        {FETCH_ERRORS[fetching.data.error] ?? FETCH_FAILED}
+        {messageFor(fetching.data.error) ?? FETCH_FAILED}
       </Alert>
     );
   }
