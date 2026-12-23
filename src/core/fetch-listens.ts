@@ -5,6 +5,7 @@ import { connections, plays } from "@/db/schema";
 import { type Clock, createPacer } from "@/listenbrainz/client";
 import {
   type FetchedListen,
+  fromSpotify,
   LISTENS_PER_PAGE,
   listensPage,
 } from "@/listenbrainz/listens";
@@ -37,8 +38,8 @@ async function newestPlayAt(ctx: LoomContext): Promise<Date | null> {
   return newest?.listenedAt ?? null;
 }
 
-/** When the Streaming History's last Play stopped, in ms, or null without one */
-async function streamingHistoryEnd(ctx: LoomContext): Promise<number | null> {
+/** When the Streaming History's last Play stopped, or null without one */
+async function streamingHistoryEnd(ctx: LoomContext): Promise<Date | null> {
   const [last] = await ctx.db
     .select({ listenedAt: plays.listenedAt, msPlayed: plays.msPlayed })
     .from(plays)
@@ -50,7 +51,9 @@ async function streamingHistoryEnd(ctx: LoomContext): Promise<number | null> {
     )
     .orderBy(desc(plays.listenedAt))
     .limit(1);
-  return last ? last.listenedAt.getTime() + (last.msPlayed ?? 0) : null;
+  return last
+    ? new Date(last.listenedAt.getTime() + (last.msPlayed ?? 0))
+    : null;
 }
 
 const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
@@ -109,13 +112,13 @@ export async function fetchNewListens(
   for (;;) {
     const page = await listensPage(credentials, minTs, pacer);
 
-    // Streaming History is authoritative for its period, and ListenBrainz stamps Spotify plays when they stopped (ADR 0011)
+    // ListenBrainz stamps Spotify plays when they stopped, so these repeat Streaming History (ADR 0011)
     const kept = page.filter(
       listen =>
         !(
-          listen.musicService === "spotify.com" &&
+          fromSpotify(listen) &&
           periodEnd !== null &&
-          listen.listenedAt.getTime() <= periodEnd
+          listen.listenedAt.getTime() <= periodEnd.getTime()
         ),
     );
 
@@ -141,6 +144,7 @@ export async function fetchNewListens(
 
     if (page.length < LISTENS_PER_PAGE) break;
     // A full page can end partway through a second, so the next one repeats it
+    // Over 1,000 listens in one second would skip the rest. Fine for one Listener
     const pageNewest = Math.max(
       ...page.map(listen => seconds(listen.listenedAt)),
     );

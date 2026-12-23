@@ -26,7 +26,7 @@ import { messageFor } from "@/core/messages";
 import { listeningSummaryQuery } from "@/queries/listening";
 import { fetchListens } from "@/server/listening";
 import { getLoginState } from "@/server/session";
-import { count, formatDate } from "@/ui/format";
+import { formatDate, formatDateTime, pluralize } from "@/ui/format";
 import { LogoutButton } from "@/ui/LogoutButton";
 
 const FETCH_FAILED = "Fetching new Listens failed. Try again.";
@@ -101,16 +101,11 @@ function ListensCard({ summary }: { summary: ListeningSummary }) {
         <Text>
           {summary.listens === 0 || !summary.newestListenAt
             ? "No Listens yet."
-            : `${count(summary.listens, "Listen")}, the newest on ${formatDate(summary.newestListenAt)}.`}
+            : `${pluralize(summary.listens, "Listen")}, the newest on ${formatDate(summary.newestListenAt)}.`}
         </Text>
         {summary.fetchedAt && (
           <Text size="sm" c="dimmed">
-            Last fetched from ListenBrainz{" "}
-            {summary.fetchedAt.toLocaleString(undefined, {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
-            .
+            Last fetched from ListenBrainz {formatDateTime(summary.fetchedAt)}.
           </Text>
         )}
         {status}

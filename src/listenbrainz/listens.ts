@@ -22,6 +22,11 @@ export type FetchedListen = {
   releaseGroupMbid: string | null;
 };
 
+/** ListenBrainz got the listen from Spotify */
+export function fromSpotify(listen: FetchedListen) {
+  return listen.musicService === "spotify.com";
+}
+
 // mbid_mapping is missing until ListenBrainz matches the listen, and its other fields only appear when known
 const listensAnswer = type({
   payload: {
@@ -42,7 +47,7 @@ const listensAnswer = type({
   },
 });
 
-/** Up to 1,000 of the Listener's listens after minTs (seconds), the oldest first in time, sorted newest first */
+/** The Listener's first 1,000 listens after minTs (seconds), newest first */
 export async function listensPage(
   { username, token }: ListenBrainzCredentials,
   minTs: number,

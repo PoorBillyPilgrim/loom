@@ -38,7 +38,7 @@ import { matchProgressQuery } from "@/queries/match";
 import { runMatchStep } from "@/server/match";
 import { getLoginState } from "@/server/session";
 import { uploadStreamingHistory } from "@/server/upload";
-import { count, formatDate } from "@/ui/format";
+import { formatDate, pluralize } from "@/ui/format";
 import { LogoutButton } from "@/ui/LogoutButton";
 import {
   createMatchRunner,
@@ -250,7 +250,8 @@ function MatchStatus({ matching }: { matching: Matching }) {
       ) : progress.pending > 0 ? (
         <Group justify="space-between">
           <Text size="sm">
-            {count(progress.pending, "Play")} not yet matched to MusicBrainz.
+            {pluralize(progress.pending, "Play")} not yet matched to
+            MusicBrainz.
           </Text>
           <Button variant="default" onClick={() => void matching.run()}>
             Match
@@ -258,7 +259,7 @@ function MatchStatus({ matching }: { matching: Matching }) {
         </Group>
       ) : (
         <Text size="sm">
-          {count(progress.matched, "Play")} matched to MusicBrainz,{" "}
+          {pluralize(progress.matched, "Play")} matched to MusicBrainz,{" "}
           {progress.notFound.toLocaleString()} not found.
         </Text>
       )}
@@ -272,7 +273,7 @@ function MatchRunning({ progress }: { progress: MatchProgress }) {
     <Stack gap={4}>
       <Text size="sm">
         Matching to MusicBrainz. Matched {progress.matched.toLocaleString()} of{" "}
-        {count(progress.plays, "Play")}.
+        {pluralize(progress.plays, "Play")}.
       </Text>
       <Progress value={(lookedUp / progress.plays) * 100} animated />
     </Stack>
@@ -304,9 +305,9 @@ function importMessage(result: StreamingHistoryImport): ReactNode {
 
   return (
     <Alert color="green">
-      Added {count(result.listensAdded, "Listen")} and{" "}
-      {count(result.skipsAdded, "Skip")} from {formatDate(result.first)} to{" "}
-      {formatDate(result.last)}. {count(result.alreadyInLoom, "Play")}{" "}
+      Added {pluralize(result.listensAdded, "Listen")} and{" "}
+      {pluralize(result.skipsAdded, "Skip")} from {formatDate(result.first)} to{" "}
+      {formatDate(result.last)}. {pluralize(result.alreadyInLoom, "Play")}{" "}
       {result.alreadyInLoom === 1 ? "was" : "were"} already in Loom.
     </Alert>
   );
