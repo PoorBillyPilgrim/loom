@@ -129,16 +129,15 @@ function useFetchOnOpen(listenBrainzLinked: boolean) {
   const fetching = useMutation({
     mutationFn: () => fetchListens(),
     onSuccess: async result => {
-      if (!result.ok) {
-        if (result.error === "not_signed_in") await navigate({ to: "/" });
-        return;
-      }
-      if (result.value.status === "fetched") {
-        await queryClient.invalidateQueries({
-          queryKey: listeningSummaryQuery().queryKey,
-        });
+      if (!result.ok && result.error === "not_signed_in") {
+        await navigate({ to: "/" });
       }
     },
+    // A fetch that fails partway keeps the pages it got, so the numbers can change either way
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: listeningSummaryQuery().queryKey,
+      }),
   });
 
   const started = useRef(false);

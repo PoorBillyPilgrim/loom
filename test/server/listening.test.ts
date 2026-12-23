@@ -111,6 +111,24 @@ describe("listeningSummaryAsListener", () => {
     });
   });
 
+  // Without a token Loom can't fetch, so the page should ask to link again
+  it("says ListenBrainz isn't linked when its Connection has no token", async () => {
+    await insertListenBrainzConnection("alice");
+    await getDb(env)
+      .update(connections)
+      .set({ accessTokenEnc: null })
+      .where(eq(connections.listenerId, "alice"));
+
+    const result = await listeningSummaryAsListener(
+      summaryRequest(alice.sessionCookie),
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: { listenBrainzLinked: false },
+    });
+  });
+
   it("refuses a signed-out visitor", async () => {
     expect(await listeningSummaryAsListener(summaryRequest())).toEqual({
       ok: false,

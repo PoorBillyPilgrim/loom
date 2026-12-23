@@ -18,7 +18,10 @@ export async function listeningSummary(
     .from(plays)
     .where(and(eq(plays.listenerId, ctx.listenerId), eq(plays.kind, "listen")));
   const [connection] = await ctx.db
-    .select({ fetchedAt: connections.listensFetchedAt })
+    .select({
+      fetchedAt: connections.listensFetchedAt,
+      tokenEnc: connections.accessTokenEnc,
+    })
     .from(connections)
     .where(
       and(
@@ -31,6 +34,7 @@ export async function listeningSummary(
     listens: listens.count,
     newestListenAt: listens.newest,
     fetchedAt: connection?.fetchedAt ?? null,
-    listenBrainzLinked: connection !== undefined,
+    // Fetching needs the token, so a Connection without one isn't linked
+    listenBrainzLinked: Boolean(connection?.tokenEnc),
   };
 }
