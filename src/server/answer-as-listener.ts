@@ -15,7 +15,11 @@ async function fetchNotice(ctx: LoomContext): Promise<string | undefined> {
     await fetchNewListens(ctx);
     return undefined;
   } catch (error) {
-    if (!(error instanceof LoomError)) throw error;
+    // The Listener only sees the notice, so the dev server log says why
+    if (!(error instanceof LoomError)) {
+      console.error("Couldn't fetch new Listens", error);
+      return "Couldn't fetch new Listens.";
+    }
     const reason = FETCH_MESSAGES[error.code];
     return reason
       ? `Couldn't fetch new Listens. ${reason}`

@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { count, eq } from "drizzle-orm";
 import { http, HttpResponse } from "msw";
 import { type } from "arktype";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { connectListenBrainz } from "@/core/connections";
 import { MESSAGES } from "@/core/messages";
 import { getDb } from "@/db/client";
@@ -252,6 +252,35 @@ describe("Fetching new Listens first", () => {
         ok: true,
         value: { text: noToolCall.message.content, toolCalls: [], notice },
       });
+    },
+  );
+
+  // ListenBrainz shouldn't answer these, so there's no plain reason to give
+  it.each([400, 403])(
+    "answers anyway when ListenBrainz answers %i, with a plain notice",
+    async status => {
+      listenBrainzListens([], {
+        fail: () => new HttpResponse(null, { status }),
+      });
+      const requests = ollamaReplies([noToolCall]);
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      onTestFinished(() => logged.mockRestore());
+
+      await expect(
+        answerAsListener(serverFnRequest(alice.sessionCookie), {
+          messages: [QUESTION],
+          timeZone: TIME_ZONE,
+        }),
+      ).resolves.toEqual({
+        ok: true,
+        value: {
+          text: noToolCall.message.content,
+          toolCalls: [],
+          notice: "Couldn't fetch new Listens.",
+        },
+      });
+      expect(requests).toHaveLength(1);
+      expect(logged).toHaveBeenCalledOnce();
     },
   );
 
