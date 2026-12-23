@@ -1,18 +1,23 @@
 import type { Seed } from "@/core/seeds";
 import { spotifyGet, type SpotifyContext } from "@/spotify/client";
+import type { SpotifyTimeRange } from "@/core/time-range";
 
 type SpotifyArtist = {
   id: string;
   name: string;
   images: { url: string }[];
 };
+
 type Paging<T> = { items: T[] };
 
-export async function topArtists(ctx: SpotifyContext): Promise<Seed[]> {
+export async function topArtists(
+  ctx: SpotifyContext,
+  timeRange: SpotifyTimeRange = "short_term",
+): Promise<Seed[]> {
   const { items } = await spotifyGet<Paging<SpotifyArtist>>(
     ctx,
     "/me/top/artists",
-    { time_range: "short_term" },
+    { time_range: timeRange },
   );
   return items.map(toSeed);
 }
