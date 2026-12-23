@@ -1,4 +1,5 @@
 import type { LoomContext } from "@/core/context";
+import type { SpotifyTimeRange } from "@/core/time-range";
 import { searchArtists, topArtists } from "@/spotify/artists";
 
 export type Seed = {
@@ -8,7 +9,11 @@ export type Seed = {
 };
 
 /** The Listener's recent top artists, or a search when they typed one */
-export function seedCandidates(ctx: LoomContext, query = ""): Promise<Seed[]> {
+export function seedCandidates(
+  ctx: LoomContext,
+  query = "",
+  timeRange?: SpotifyTimeRange,
+): Promise<Seed[]> {
   const search = query.trim();
-  return search ? searchArtists(ctx, search) : topArtists(ctx);
+  return search ? searchArtists(ctx, search) : topArtists(ctx, timeRange);
 }

@@ -105,6 +105,27 @@ describe("Seed candidates", () => {
     );
   });
 
+  it.each(["short_term", "medium_term", "long_term"] as const)(
+    "are the Listener's top artists for the %s time range",
+    async timeRange => {
+      await seedCandidates(context(), "", timeRange);
+
+      expect(spotifyRequests).toHaveLength(1);
+      expect(spotifyRequests[0].url.pathname).toBe("/v1/me/top/artists");
+      expect(spotifyRequests[0].url.searchParams.get("time_range")).toBe(
+        timeRange,
+      );
+    },
+  );
+
+  it("ignore the time range when searching", async () => {
+    await seedCandidates(context(), "big thief", "long_term");
+
+    expect(spotifyRequests).toHaveLength(1);
+    expect(spotifyRequests[0].url.pathname).toBe("/v1/search");
+    expect(spotifyRequests[0].url.searchParams.has("time_range")).toBe(false);
+  });
+
   it.each(["", "   "])(
     "treat a blank search (%j) as no search",
     async query => {

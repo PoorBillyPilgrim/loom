@@ -3,8 +3,10 @@ import {
   Avatar,
   Button,
   Card,
+  CloseButton,
   Container,
   Group,
+  Select,
   SimpleGrid,
   Skeleton,
   Stack,
@@ -14,8 +16,8 @@ import {
 } from "@mantine/core";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, redirect } from "@tanstack/react-router";
-import { type } from "arktype";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { XIcon } from "@phosphor-icons/react";
 import {
   isListenBrainzError,
   type ListenBrainzErrorCode,
@@ -24,6 +26,14 @@ import {
 import type { Seed } from "@/core/seeds";
 import { seedCandidatesQuery } from "@/queries/seeds";
 import { getLoginState } from "@/server/session";
+import type { SpotifyTimeRange } from "@/core/time-range";
+import {
+  ExploreSearch,
+  TIME_RANGE_OPTIONS,
+  emptySeedsMessage,
+  hideTimeRangeWhileSearching,
+  isSearching,
+} from "@/ui/explore-search";
 import { LogoutButton } from "@/ui/LogoutButton";
 
 const SPOTIFY_MESSAGES: Record<string, { color: string; text: string }> = {
@@ -87,14 +97,21 @@ const SEEDS_FAILED = (
 );
 
 export const Route = createFileRoute("/explore")({
-  validateSearch: type({ "spotify?": "string", "q?": "string" }),
-  loaderDeps: ({ search }) => ({ q: search.q }),
+  validateSearch: ExploreSearch,
+  search: {
+    middlewares: [
+      ({ search, next }) => hideTimeRangeWhileSearching(next(search)),
+    ],
+  },
+  loaderDeps: ({ search }) => ({ q: search.q, timeRange: search.time_range }),
   beforeLoad: async () => {
     const { loggedIn } = await getLoginState();
     if (!loggedIn) throw redirect({ to: "/" });
   },
   loader: async ({ context, deps }) => {
-    const result = await context.queryClient.query(seedCandidatesQuery(deps.q));
+    const result = await context.queryClient.query(
+      seedCandidatesQuery(deps.q, deps.timeRange),
+    );
     if (!result.ok && result.error === "not_signed_in") {
       throw redirect({ to: "/" });
     }
@@ -126,8 +143,8 @@ function ExplorePending() {
 }
 
 function Explore() {
-  const { spotify, q } = Route.useSearch();
-  const { data: result } = useSuspenseQuery(seedCandidatesQuery(q));
+  const { spotify, q, time_range } = Route.useSearch();
+  const { data: result } = useSuspenseQuery(seedCandidatesQuery(q, time_range));
   const message = spotify ? SPOTIFY_MESSAGES[spotify] : undefined;
 
   return (
@@ -148,8 +165,12 @@ function Explore() {
         {message && <Alert color={message.color}>{message.text}</Alert>}
         {result.ok ? (
           <>
-            <SeedSearch q={q} />
-            <SeedList seeds={result.value} q={q?.trim()} />
+            <SeedSearch key={q ?? ""} q={q} />
+            <SeedList
+              seeds={result.value}
+              q={q?.trim()}
+              timeRange={time_range}
+            />
           </>
         ) : isListenBrainzError(result.error) ||
           result.error === "ollama_unavailable" ||
@@ -165,6 +186,7 @@ function Explore() {
 
 function SeedSearch({ q }: { q?: string }) {
   const navigate = Route.useNavigate();
+  const [value, setValue] = useState(q ?? "");
 
   return (
     <form
@@ -182,8 +204,22 @@ function SeedSearch({ q }: { q?: string }) {
           name="q"
           label="Find an artist to explore from"
           placeholder="e.g. Big Thief"
-          defaultValue={q}
+          value={value}
+          onChange={event => setValue(event.currentTarget.value)}
           style={{ flex: 1 }}
+          rightSectionPointerEvents="all"
+          rightSection={
+            value && (
+              <CloseButton
+                icon={<XIcon />}
+                aria-label="Clear search"
+                onClick={() => {
+                  setValue("");
+                  void navigate({ search: {} });
+                }}
+              />
+            )
+          }
         />
         <Button type="submit">Search</Button>
       </Group>
@@ -191,38 +227,64 @@ function SeedSearch({ q }: { q?: string }) {
   );
 }
 
-function SeedList({ seeds, q }: { seeds: Seed[]; q?: string }) {
-  if (seeds.length === 0) {
-    return (
-      <Text c="dimmed">
-        {q
-          ? `No artists found for “${q}”.`
-          : "Spotify has no top artists for you yet. Search for an artist instead."}
-      </Text>
-    );
-  }
+function SeedList({
+  seeds,
+  q,
+  timeRange,
+}: {
+  seeds: Seed[];
+  q?: string;
+  timeRange: SpotifyTimeRange;
+}) {
+  const navigate = Route.useNavigate();
+  const noSearchResults = Boolean(q) && seeds.length === 0;
 
   return (
     <Stack gap="xs">
-      <Text fw={500}>{q ? `Artists matching “${q}”` : "Your top artists"}</Text>
-      <SimpleGrid cols={{ base: 2, sm: 3 }}>
-        {seeds.map(seed => (
-          <Card key={seed.spotifyId} withBorder padding="sm">
-            <Stack align="center" gap="xs">
-              <Avatar
-                src={seed.imageUrl}
-                name={seed.name}
-                alt=""
-                size="xl"
-                radius="sm"
-              />
-              <Text size="sm" ta="center">
-                {seed.name}
-              </Text>
-            </Stack>
-          </Card>
-        ))}
-      </SimpleGrid>
+      {!noSearchResults && (
+        <Group justify="space-between" align="flex-end">
+          <Text fw={500}>
+            {q ? `Artists matching “${q}”` : "Your top artists"}
+          </Text>
+          {!isSearching(q) && (
+            <Select
+              style={{ width: 150 }}
+              label="Time Range"
+              value={timeRange}
+              allowDeselect={false}
+              onChange={value =>
+                void navigate({
+                  search: { time_range: value ?? "short_term" },
+                })
+              }
+              data={TIME_RANGE_OPTIONS}
+            />
+          )}
+        </Group>
+      )}
+
+      {seeds.length === 0 ? (
+        <Text c="dimmed">{emptySeedsMessage(q, timeRange)}</Text>
+      ) : (
+        <SimpleGrid cols={{ base: 2, sm: 3 }}>
+          {seeds.map(seed => (
+            <Card key={seed.spotifyId} withBorder padding="sm">
+              <Stack align="center" gap="xs">
+                <Avatar
+                  src={seed.imageUrl}
+                  name={seed.name}
+                  alt=""
+                  size="xl"
+                  radius="sm"
+                />
+                <Text size="sm" ta="center">
+                  {seed.name}
+                </Text>
+              </Stack>
+            </Card>
+          ))}
+        </SimpleGrid>
+      )}
     </Stack>
   );
 }

@@ -77,6 +77,16 @@ describe("Seed candidates query", () => {
     expect(seedCandidatesQuery("  big thief ").queryKey).toEqual(bigThief);
     expect(seedCandidatesQuery("wednesday").queryKey).not.toEqual(bigThief);
   });
+
+  it("caches each time range separately", () => {
+    const shortTerm = seedCandidatesQuery("", "short_term").queryKey;
+    const mediumTerm = seedCandidatesQuery("", "medium_term").queryKey;
+    const longTerm = seedCandidatesQuery("", "long_term").queryKey;
+
+    expect(mediumTerm).not.toEqual(shortTerm);
+    expect(longTerm).not.toEqual(shortTerm);
+    expect(longTerm).not.toEqual(mediumTerm);
+  });
 });
 
 // Every refetch spends Spotify's shared quota, so only the Explore loader decides when to call Spotify
