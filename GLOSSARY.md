@@ -46,6 +46,10 @@ _Avoid_: Short play, partial listen
 The file of every play Spotify sends a Listener on request. Loom's most detailed record of their Plays.
 _Avoid_: Export, data download, extended history
 
+**Catch-up**:
+Loom re-reading the Listener's recent ListenBrainz listens to pick up plays that arrived late, new MusicBrainz matches, and deletions. Runs about once a month.
+_Avoid_: Export, sync, refresh
+
 ## Conversations
 
 **Conversation**:

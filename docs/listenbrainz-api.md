@@ -58,14 +58,14 @@ Every row has `listen_count`.
 
 ## Listens
 
-Loom fetches a Listener's new listens with `GET /1/user/{user_name}/listens`. Read from ListenBrainz's server source on 2026-12-22 (metabrainz/listenbrainz-server `48bfcd62`), and the response's shape checked live the same day:
+Loom fetches a Listener's new listens, and runs each Catch-up (ADR 0012), with `GET /1/user/{user_name}/listens`. ListenBrainz's docs say: "To retrieve a user's entire listening history, use the export API. Do not scrape or paginate through the user's entire history using the listens endpoint. Use that endpoint for recent listens, bounded queries, and incremental updates after importing an export." They also ask for no more than one call per second. Read from ListenBrainz's server source on 2026-12-22 (metabrainz/listenbrainz-server `48bfcd62`), and the response's shape checked live the same day:
 
 - **`min_ts` means strictly after**, in whole UNIX seconds. `max_ts` means strictly before. Loom sends only `min_ts`.
 - **`count` defaults to 25 and tops out at 1,000.** A larger value is quietly cut to 1,000.
 - **With only `min_ts`, it returns the oldest listens after it**, i.e. the `count` closest to `min_ts`. Each page is still sorted newest first.
 - **Paging forward**: the next `min_ts` is the page's newest `listened_at`, which is `listens[0].listened_at`. Stop at a page with fewer than `count` listens. Several listens can share one second, and a full page can end partway through it. So after a full page Loom uses `newest − 1`, and the unique key drops the repeats. More than 1,000 listens in one second would skip the rest of that second. That's fine for one Listener.
 - **Late listens**: a listen can reach ListenBrainz after a newer one, e.g. from a phone syncing offline plays. So each fetch starts a day before Loom's newest Play, and the unique key drops the repeats. It never starts before the Streaming History's last play, or before linking without one. The monthly Catch-up (ADR 0012) picks up anything later.
-- **No token needed and no 401.** The endpoint never checks the token. Loom sends it anyway, since ListenBrainz says token requests may get higher limits. A rejected token only shows up on endpoints that need one, e.g. `POST /1/export/` (#34).
+- **No token needed and no 401.** The endpoint never checks the token. Loom sends it anyway, since ListenBrainz says token requests may get higher limits. A rejected token only shows up on endpoints that need one, e.g. `POST /1/metadata/lookup/`.
 - 404 means the user doesn't exist. Loom shows "Loom can't find your ListenBrainz account. Link it again on the Connections page."
 - Playing-now listens aren't included.
 - Answers are cached for an hour per user, `min_ts`, `max_ts` and `count`, but new or deleted listens clear the cache. The automatic MBID mapper doesn't seem to clear it, so a late match can take an hour to show on the same query.

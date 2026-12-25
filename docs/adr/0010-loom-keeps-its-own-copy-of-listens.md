@@ -18,4 +18,4 @@ Spotify's Developer Policy forbids analyzing Spotify Content for usage statistic
 
 When the Spotify file import arrives, it must not double-count Listens ListenBrainz already copied from Spotify.
 
-ADR 0011 makes Streaming History the first copy instead of the ListenBrainz export upload. After its last play, Loom mirrors ListenBrainz with fetches plus a monthly export that Loom runs itself, the option deferred above.
+ADR 0011 makes Streaming History the first copy instead of the ListenBrainz export upload. After its last play, Loom mirrors ListenBrainz with fetches plus a monthly export that Loom runs itself, the option deferred above. ADR 0012 replaces that export with a monthly Catch-up through the listens endpoint, so Loom still doesn't run exports.
