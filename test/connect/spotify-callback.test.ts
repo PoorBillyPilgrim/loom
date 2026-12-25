@@ -43,8 +43,10 @@ function spotifyRespondsWith(
 }
 
 async function completeConnect(sessionCookie: string, now = NOW) {
-  const { state, pkceCookie, verifier } =
-    await startSpotifyConnect(sessionCookie);
+  const { state, pkceCookie, verifier } = await startSpotifyConnect(
+    sessionCookie,
+    now,
+  );
   const response = await handleSpotifyCallback(
     spotifyCallbackRequest({ code: "spotify-code", state }, [
       sessionCookie,
@@ -202,7 +204,10 @@ describe("Connect Spotify callback", () => {
     it("sends a callback without a session to sign in", async () => {
       spotifyRespondsWith();
       const { sessionCookie } = await signedInListener("listener-1", NOW);
-      const { state, pkceCookie } = await startSpotifyConnect(sessionCookie);
+      const { state, pkceCookie } = await startSpotifyConnect(
+        sessionCookie,
+        NOW,
+      );
 
       const response = await handleSpotifyCallback(
         spotifyCallbackRequest({ code: "spotify-code", state }, [pkceCookie]),
@@ -217,7 +222,7 @@ describe("Connect Spotify callback", () => {
     it("rejects a state mismatch as an expired link", async () => {
       spotifyRespondsWith();
       const { sessionCookie } = await signedInListener("listener-1", NOW);
-      const { pkceCookie } = await startSpotifyConnect(sessionCookie);
+      const { pkceCookie } = await startSpotifyConnect(sessionCookie, NOW);
 
       const response = await handleSpotifyCallback(
         spotifyCallbackRequest(
@@ -238,7 +243,7 @@ describe("Connect Spotify callback", () => {
     it("treats a reloaded callback without the PKCE cookie as expired", async () => {
       spotifyRespondsWith();
       const { sessionCookie } = await signedInListener("listener-1", NOW);
-      const { state } = await startSpotifyConnect(sessionCookie);
+      const { state } = await startSpotifyConnect(sessionCookie, NOW);
 
       const response = await handleSpotifyCallback(
         spotifyCallbackRequest({ code: "spotify-code", state }, [
@@ -290,7 +295,10 @@ describe("Connect Spotify callback", () => {
     it("reports a cancelled Spotify connection", async () => {
       spotifyRespondsWith();
       const { sessionCookie } = await signedInListener("listener-1", NOW);
-      const { state, pkceCookie } = await startSpotifyConnect(sessionCookie);
+      const { state, pkceCookie } = await startSpotifyConnect(
+        sessionCookie,
+        NOW,
+      );
 
       const response = await handleSpotifyCallback(
         spotifyCallbackRequest({ error: "access_denied", state }, [
