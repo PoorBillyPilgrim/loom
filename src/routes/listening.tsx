@@ -15,6 +15,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import {
+  ClientOnly,
   Link,
   createFileRoute,
   redirect,
@@ -98,14 +99,21 @@ function ListensCard({ summary }: { summary: ListeningSummary }) {
   return (
     <Card withBorder>
       <Stack gap="sm">
+        {/* The server formats in UTC, so dates wait for the browser's time zone */}
         <Text>
-          {summary.listens === 0 || !summary.newestListenAt
-            ? "No Listens yet."
-            : `${pluralize(summary.listens, "Listen")}, the newest on ${formatDate(summary.newestListenAt)}.`}
+          {summary.listens === 0 || !summary.newestListenAt ? (
+            "No Listens yet."
+          ) : (
+            <>
+              {pluralize(summary.listens, "Listen")}, the newest on{" "}
+              <ClientOnly>{formatDate(summary.newestListenAt)}</ClientOnly>.
+            </>
+          )}
         </Text>
         {summary.fetchedAt && (
           <Text size="sm" c="dimmed">
-            Last fetched from ListenBrainz {formatDateTime(summary.fetchedAt)}.
+            Last fetched from ListenBrainz{" "}
+            <ClientOnly>{formatDateTime(summary.fetchedAt)}</ClientOnly>.
           </Text>
         )}
         {status}

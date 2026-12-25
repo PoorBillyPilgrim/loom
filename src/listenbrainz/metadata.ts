@@ -8,6 +8,8 @@ export type RecordingMatch = { artistMbids: string[]; recordingMbid: string };
 export const MAX_LOOKUPS_PER_REQUEST = 50;
 // ListenBrainz refuses the whole request when artist and track names together are longer
 export const MAX_LOOKUP_CHARACTERS = 250;
+// More would make a URL longer than ListenBrainz's server takes
+export const MAX_RECORDINGS_PER_REQUEST = 100;
 
 // A no match carries only the echoed names and index
 type LookupEntry = {
@@ -69,23 +71,27 @@ export async function releaseGroups(
   // false while the Listener waits on the page
   { retry = true }: { retry?: boolean } = {},
 ): Promise<Map<string, string>> {
-  if (recordingMbids.length === 0) return new Map();
-
-  // The lookup returns no release group. This endpoint needs no token
-  const metadata = await listenBrainzPaced<RecordingMetadata>(
-    pacer,
-    "/1/metadata/recording/",
-    null,
-    {
-      params: { recording_mbids: recordingMbids.join(","), inc: "release" },
-      retry,
-    },
-  );
-
   const groups = new Map<string, string>();
-  for (const [recordingMbid, { release }] of Object.entries(metadata)) {
-    if (release?.release_group_mbid) {
-      groups.set(recordingMbid, release.release_group_mbid);
+  for (
+    let start = 0;
+    start < recordingMbids.length;
+    start += MAX_RECORDINGS_PER_REQUEST
+  ) {
+    const batch = recordingMbids.slice(
+      start,
+      start + MAX_RECORDINGS_PER_REQUEST,
+    );
+    // The lookup returns no release group. This endpoint needs no token
+    const metadata = await listenBrainzPaced<RecordingMetadata>(
+      pacer,
+      "/1/metadata/recording/",
+      null,
+      { params: { recording_mbids: batch.join(","), inc: "release" }, retry },
+    );
+    for (const [recordingMbid, { release }] of Object.entries(metadata)) {
+      if (release?.release_group_mbid) {
+        groups.set(recordingMbid, release.release_group_mbid);
+      }
     }
   }
   return groups;

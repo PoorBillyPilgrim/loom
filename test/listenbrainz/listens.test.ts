@@ -139,6 +139,61 @@ describe("listensPage", () => {
     expect(listens).toMatchObject([{ trackName: "Lanterns", albumName: null }]);
   });
 
+  it("reads null optional fields as missing", async () => {
+    const [listen] = page.payload.listens;
+    listensAnswer(() =>
+      HttpResponse.json({
+        payload: {
+          ...page.payload,
+          count: 2,
+          listens: [
+            {
+              ...listen,
+              track_metadata: {
+                artist_name: "Big Thief",
+                track_name: "Not",
+                release_name: null,
+                additional_info: null,
+                mbid_mapping: {
+                  recording_mbid: NOT,
+                  artist_mbids: null,
+                  release_group_mbid: null,
+                },
+              },
+            },
+            {
+              ...listen,
+              track_metadata: { ...listen.track_metadata, mbid_mapping: null },
+            },
+          ],
+        },
+      }),
+    );
+
+    await expect(listensPage(ALICE, MIN_TS, pacer)).resolves.toEqual([
+      {
+        listenedAt: new Date("2026-12-20T09:30:45Z"),
+        artistName: "Big Thief",
+        trackName: "Not",
+        albumName: null,
+        musicService: null,
+        artistMbids: null,
+        recordingMbid: NOT,
+        releaseGroupMbid: null,
+      },
+      {
+        listenedAt: new Date("2026-12-20T09:30:45Z"),
+        artistName: "Pale Harbor",
+        trackName: "Lanterns",
+        albumName: "Low Tide Hymns",
+        musicService: null,
+        artistMbids: null,
+        recordingMbid: null,
+        releaseGroupMbid: null,
+      },
+    ]);
+  });
+
   it("answers no listens with an empty page", async () => {
     listensAnswer(() =>
       HttpResponse.json({

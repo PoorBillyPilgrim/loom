@@ -15,9 +15,12 @@ export type ListensFetch =
   | { status: "not_connected" }
   // Fetched less than 15 minutes ago
   | { status: "recent" }
-  | { status: "fetched"; added: number };
+  | { status: "fetched"; added: number }
+  // Stopped after maxPages full pages, with more to fetch
+  | { status: "partial"; added: number };
 
 const FETCH_AT_MOST_EVERY_MS = 15 * 60 * 1000;
+const LOOK_BACK_S = 24 * 60 * 60;
 
 async function fetchTimes(ctx: LoomContext) {
   const [connection] = await ctx.db
@@ -38,8 +41,7 @@ async function newestPlayAt(ctx: LoomContext): Promise<Date | null> {
   return newest?.listenedAt ?? null;
 }
 
-/** When the Streaming History's last Play stopped, or null without one */
-async function streamingHistoryEnd(ctx: LoomContext): Promise<Date | null> {
+async function lastStreamingHistoryPlay(ctx: LoomContext) {
   const [last] = await ctx.db
     .select({ listenedAt: plays.listenedAt, msPlayed: plays.msPlayed })
     .from(plays)
@@ -51,9 +53,7 @@ async function streamingHistoryEnd(ctx: LoomContext): Promise<Date | null> {
     )
     .orderBy(desc(plays.listenedAt))
     .limit(1);
-  return last
-    ? new Date(last.listenedAt.getTime() + (last.msPlayed ?? 0))
-    : null;
+  return last ?? null;
 }
 
 const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
@@ -87,10 +87,10 @@ async function insertListens(ctx: LoomContext, listens: FetchedListen[]) {
   return result.meta.changes;
 }
 
-/** Copies the Listener's listens that are newer than Loom's newest Play from ListenBrainz */
+/** Copies the Listener's new listens from ListenBrainz, looking back a day before Loom's newest Play */
 export async function fetchNewListens(
   ctx: LoomContext,
-  { clock }: { clock?: Clock } = {},
+  { clock, maxPages }: { clock?: Clock; maxPages?: number } = {},
 ): Promise<ListensFetch> {
   const credentials = await listenBrainzCredentials(ctx);
   if (!credentials) return { status: "not_connected" };
@@ -103,14 +103,28 @@ export async function fetchNewListens(
   }
 
   const newest = await newestPlayAt(ctx);
+  const lastStreamed = await lastStreamingHistoryPlay(ctx);
+  // Never before where a first fetch starts. Streaming History covers what's earlier, and without one, Listens start at linking (ADR 0012)
   // min_ts means strictly after, so one second earlier catches a Listen in the same second
-  let minTs = newest ? seconds(newest) - 1 : seconds(linkedAt);
-  const periodEnd = await streamingHistoryEnd(ctx);
+  const earliest = lastStreamed
+    ? seconds(lastStreamed.listenedAt) - 1
+    : seconds(linkedAt);
+  // ListenBrainz can get a listen after a newer one, e.g. a phone syncing offline plays, so look back a day
+  // The monthly Catch-up gets anything later
+  let minTs = newest
+    ? Math.max(seconds(newest) - LOOK_BACK_S, earliest)
+    : earliest;
+  // When the Streaming History's last Play stopped
+  const periodEnd =
+    lastStreamed &&
+    new Date(lastStreamed.listenedAt.getTime() + (lastStreamed.msPlayed ?? 0));
   const pacer = createPacer(clock);
   let added = 0;
+  let pages = 0;
 
   for (;;) {
     const page = await listensPage(credentials, minTs, pacer);
+    pages += 1;
 
     // ListenBrainz stamps Spotify plays when they stopped, so these repeat Streaming History (ADR 0011)
     const kept = page.filter(
@@ -143,6 +157,8 @@ export async function fetchNewListens(
     );
 
     if (page.length < LISTENS_PER_PAGE) break;
+    // Not counted as a fetch, so the next one carries on from the newest Play
+    if (pages === maxPages) return { status: "partial", added };
     // A full page can end partway through a second, so the next one repeats it
     // Over 1,000 listens in one second would skip the rest. Fine for one Listener
     const pageNewest = Math.max(

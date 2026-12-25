@@ -7,11 +7,18 @@ import { toolCallLabel } from "@/core/tool-call-label";
 import { asListener } from "@/server/as-listener";
 import type { Answer, ConversationInput } from "@/server/conversation";
 
+// The Listener is waiting on the answer, so fetch at most about 2,000 Listens first
+const FIRST_ANSWER_PAGES = 2;
+const PARTIAL_NOTICE =
+  "Loom fetched only some of your new Listens. The Listening page fetches the rest.";
+
 /** Fetches new Listens, or says why it couldn't. The question is answered either way */
 async function fetchNotice(ctx: LoomContext): Promise<string | undefined> {
   try {
-    await fetchNewListens(ctx);
-    return undefined;
+    const fetched = await fetchNewListens(ctx, {
+      maxPages: FIRST_ANSWER_PAGES,
+    });
+    return fetched.status === "partial" ? PARTIAL_NOTICE : undefined;
   } catch (error) {
     // The Listener only sees the notice, so the dev server log says why
     if (!(error instanceof LoomError)) {

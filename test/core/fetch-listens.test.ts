@@ -19,6 +19,7 @@ import {
 
 const NOW = new Date("2026-12-21T12:00:00Z");
 const MINUTE = 60 * 1000;
+const DAY_S = 24 * 60 * 60;
 // When insertListenBrainzConnection links ListenBrainz, in seconds
 const LINKED_TS = new Date("2026-11-29T12:00:00Z").getTime() / 1000;
 
@@ -168,8 +169,54 @@ describe("where a fetch starts", () => {
     await fetchFor();
 
     expect(log.requests.map(request => request.minTs)).toEqual([
-      seconds(at("2026-12-21T09:15:00Z")) - 1,
+      seconds(at("2026-12-21T09:15:00Z")) - DAY_S,
     ]);
+  });
+
+  it("fetches a listen that reached ListenBrainz after a newer one was fetched", async () => {
+    await insertPlay("alice", {
+      source: "listenbrainz",
+      listenedAt: at("2026-12-21T11:40:00Z"),
+      track: "Lanterns",
+    });
+    listenBrainzListens([
+      { at: at("2026-12-21T11:30:00Z"), track: "Late" },
+      {
+        at: at("2026-12-21T11:40:00Z"),
+        track: "Lanterns",
+        artist: "Pale Harbor",
+      },
+    ]);
+
+    expect(await fetchFor()).toEqual({ status: "fetched", added: 1 });
+    expect(await fetchedTracks()).toEqual(["Late", "Lanterns"]);
+  });
+
+  it("looks back no further than the Streaming History's last Play", async () => {
+    await insertPlay("alice", { listenedAt: at("2026-12-21T10:00:00Z") });
+    await insertPlay("alice", {
+      source: "listenbrainz",
+      listenedAt: at("2026-12-21T11:40:00Z"),
+    });
+    const log = listenBrainzListens([]);
+
+    await fetchFor();
+
+    expect(log.requests.map(request => request.minTs)).toEqual([
+      seconds(at("2026-12-21T10:00:00Z")) - 1,
+    ]);
+  });
+
+  it("looks back no further than linking without a Streaming History", async () => {
+    await insertPlay("alice", {
+      source: "listenbrainz",
+      listenedAt: at("2026-11-29T13:00:00Z"),
+    });
+    const log = listenBrainzListens([]);
+
+    await fetchFor();
+
+    expect(log.requests.map(request => request.minTs)).toEqual([LINKED_TS]);
   });
 
   it("starts when ListenBrainz was linked when Loom has no Plays", async () => {
@@ -201,6 +248,34 @@ describe("where a fetch starts", () => {
 });
 
 describe("paging", () => {
+  it("stops after maxPages full pages without counting the fetch as finished", async () => {
+    const log = listenBrainzListens(
+      manyListens(2500, at("2026-12-01T00:00:00Z")),
+    );
+
+    const result = await fetchNewListens(context(), {
+      clock: instantClock,
+      maxPages: 2,
+    });
+
+    expect(result).toEqual({ status: "partial", added: 1999 });
+    expect(log.requests).toHaveLength(2);
+    expect(await listensFetchedAt()).toBeNull();
+  });
+
+  it("carries on from the newest Listen after stopping early", async () => {
+    const start = at("2026-12-01T00:00:00Z");
+    const log = listenBrainzListens(manyListens(2500, start));
+    await fetchNewListens(context(), { clock: instantClock, maxPages: 2 });
+
+    const result = await fetchFor();
+
+    // Listen 1998 was the newest stored by the stopped fetch
+    expect(log.requests[2].minTs).toBe(seconds(start) + 1998 - DAY_S);
+    expect(result).toEqual({ status: "fetched", added: 501 });
+    expect(await fetchedTracks()).toHaveLength(2500);
+  });
+
   it("asks again from one second before a full page's newest listen, until a page isn't full", async () => {
     const start = at("2026-12-01T00:00:00Z");
     const log = listenBrainzListens(manyListens(1003, start));

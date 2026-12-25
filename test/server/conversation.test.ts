@@ -284,6 +284,34 @@ describe("Fetching new Listens first", () => {
     },
   );
 
+  it("answers after 2 pages, saying the rest comes later", async () => {
+    const start = new Date("2026-12-01T00:00:00Z").getTime();
+    const log = listenBrainzListens(
+      Array.from({ length: 2500 }, (_, i) => ({
+        at: new Date(start + i * 1000),
+        track: `Track ${i}`,
+      })),
+    );
+    ollamaReplies([noToolCall]);
+
+    const result = await answerAsListener(
+      serverFnRequest(alice.sessionCookie),
+      { messages: [QUESTION], timeZone: TIME_ZONE },
+    );
+
+    expect(log.requests).toHaveLength(2);
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        text: noToolCall.message.content,
+        toolCalls: [],
+        notice:
+          "Loom fetched only some of your new Listens. The Listening page fetches the rest.",
+      },
+    });
+    expect(await alicesPlays()).toBe(1999);
+  });
+
   it("adds no notice when it fetched in the last 15 minutes", async () => {
     await getDb(env)
       .update(connections)

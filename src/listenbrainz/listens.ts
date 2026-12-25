@@ -28,6 +28,7 @@ export function fromSpotify(listen: FetchedListen) {
 }
 
 // mbid_mapping is missing until ListenBrainz matches the listen, and its other fields only appear when known
+// Optional fields can also be null
 const listensAnswer = type({
   payload: {
     listens: type({
@@ -36,12 +37,14 @@ const listensAnswer = type({
         artist_name: "string",
         track_name: "string",
         "release_name?": "string | null",
-        "additional_info?": { "music_service?": "string | null" },
-        "mbid_mapping?": {
+        "additional_info?": type({ "music_service?": "string | null" }).or(
+          "null",
+        ),
+        "mbid_mapping?": type({
           recording_mbid: "string",
-          "artist_mbids?": "string[]",
-          "release_group_mbid?": "string",
-        },
+          "artist_mbids?": "string[] | null",
+          "release_group_mbid?": "string | null",
+        }).or("null"),
       },
     }).array(),
   },
