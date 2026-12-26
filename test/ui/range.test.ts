@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import {
+  ListeningSearch,
+  noListensMessage,
+  periodOf,
+  rangeOf,
+  rangePhrase,
+  sideOf,
+} from "@/ui/range";
+
+describe("the two Range controls", () => {
+  it.each([
+    ["this_week", "week", "this"],
+    ["last_7_days", "week", "last"],
+    ["this_month", "month", "this"],
+    ["last_30_days", "month", "last"],
+    ["this_year", "year", "this"],
+    ["last_365_days", "year", "last"],
+  ] as const)("shows %s as %s and %s", (range, period, side) => {
+    expect(periodOf(range)).toBe(period);
+    expect(sideOf(range)).toBe(side);
+    expect(rangeOf(period, side)).toBe(range);
+  });
+
+  // The second control is greyed out on the Month pair, at Last 30 days
+  it("shows all time as its own period, with the second control on Last", () => {
+    expect(periodOf("all_time")).toBe("all_time");
+    expect(sideOf("all_time")).toBe("last");
+    expect(rangeOf("all_time", "this")).toBe("all_time");
+    expect(rangeOf("all_time", "last")).toBe("all_time");
+  });
+
+  it("keeps the side when the period changes", () => {
+    expect(rangeOf("year", sideOf("this_week"))).toBe("this_year");
+    expect(rangeOf("week", sideOf("last_30_days"))).toBe("last_7_days");
+  });
+
+  it("picks Last when leaving all time", () => {
+    expect(rangeOf("month", sideOf("all_time"))).toBe("last_30_days");
+  });
+});
+
+describe("ListeningSearch", () => {
+  it("keeps a Range from the URL", () => {
+    expect(ListeningSearch({ range: "this_week" })).toEqual({
+      range: "this_week",
+    });
+    expect(ListeningSearch({ range: "all_time" })).toEqual({
+      range: "all_time",
+    });
+  });
+
+  // An old bookmark or hand-edited URL shouldn't break the page
+  it.each([{}, { range: "nope" }, { range: "" }, { range: 30 }])(
+    "falls back to the last 30 days for %j",
+    search => {
+      expect(ListeningSearch(search)).toEqual({ range: "last_30_days" });
+    },
+  );
+});
+
+describe("Range wording", () => {
+  it.each([
+    ["this_week", "this week so far"],
+    ["last_7_days", "last 7 days"],
+    ["this_month", "this month so far"],
+    ["last_30_days", "last 30 days"],
+    ["this_year", "this year so far"],
+    ["last_365_days", "last 365 days"],
+    ["all_time", "all time"],
+  ] as const)("names %s in card headings as %j", (range, phrase) => {
+    expect(rangePhrase(range)).toBe(phrase);
+  });
+
+  it.each([
+    ["this_week", "No Listens this week so far."],
+    ["this_month", "No Listens this month so far."],
+    ["this_year", "No Listens this year so far."],
+    ["last_7_days", "No Listens in the last 7 days."],
+    ["last_30_days", "No Listens in the last 30 days."],
+    ["last_365_days", "No Listens in the last 365 days."],
+    ["all_time", "No Listens yet."],
+  ] as const)("says when %s has no Listens", (range, message) => {
+    expect(noListensMessage(range)).toBe(message);
+  });
+});
