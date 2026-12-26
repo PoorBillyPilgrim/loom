@@ -18,6 +18,7 @@ import {
 import type { LoomContext } from "@/core/context";
 import { LoomError } from "@/core/errors";
 import { isOwner } from "@/core/owner";
+import { tidy } from "@/core/tidy";
 import { chunks } from "@/db/chunks";
 import { playLookups, plays } from "@/db/schema";
 import { createPacer, type Clock } from "@/listenbrainz/client";
@@ -120,29 +121,11 @@ function isTooLong(pair: NamePair) {
   );
 }
 
-// How ListenBrainz spells Latin letters that have no accent to strip, e.g. "Røs" -> "ros"
-const LATIN_LETTERS: Record<string, string> = {
-  ø: "o",
-  æ: "ae",
-  œ: "oe",
-  ß: "ss",
-  ł: "l",
-  đ: "d",
-  ð: "d",
-  þ: "th",
-  ı: "i",
-};
-
-// ListenBrainz compares artist and track names joined, lowercased, without accents or punctuation, and keeps "_".
+// ListenBrainz compares artist and track names joined and tidied.
 // Two that tidy alike collide in one lookup, and only the last gets the match.
-// It also spells other scripts in Latin letters. Loom doesn't, so a missed collision there waits for the 7-day retry
+// Names in other scripts aren't spelled in Latin letters, so a missed collision there waits for the 7-day retry
 function tidiedKey(pair: NamePair) {
-  return (pair.artistName + pair.trackName)
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[øæœßłđðþı]/gu, letter => LATIN_LETTERS[letter])
-    .replace(/[^\p{L}\p{N}_]/gu, "");
+  return tidy(pair.artistName + pair.trackName);
 }
 
 function retryBefore(ctx: LoomContext) {
