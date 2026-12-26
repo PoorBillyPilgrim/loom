@@ -208,6 +208,42 @@ describe("releaseGroups", () => {
     expect([...groups]).toEqual([[NOT, TWO_HANDS_GROUP]]);
   });
 
+  it("asks for 100 recordings at a time", async () => {
+    const mbids = Array.from(
+      { length: 250 },
+      (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+    );
+    network.use(
+      http.get(RECORDING_URL, async ({ request }) => {
+        await record(request);
+        const asked =
+          new URL(request.url).searchParams
+            .get("recording_mbids")
+            ?.split(",") ?? [];
+        return HttpResponse.json(
+          Object.fromEntries(
+            asked.map(mbid => [
+              mbid,
+              { release: { release_group_mbid: `group-${mbid}` } },
+            ]),
+          ),
+        );
+      }),
+    );
+
+    const groups = await releaseGroups(mbids, pacer);
+
+    expect(
+      sent.map(
+        request =>
+          request.url.searchParams.get("recording_mbids")?.split(",").length,
+      ),
+    ).toEqual([100, 100, 50]);
+    expect(groups.size).toBe(250);
+    expect(groups.get(mbids[0])).toBe(`group-${mbids[0]}`);
+    expect(groups.get(mbids[249])).toBe(`group-${mbids[249]}`);
+  });
+
   it("sends nothing for no recordings", async () => {
     recordingAnswers(() => HttpResponse.json(recording));
 

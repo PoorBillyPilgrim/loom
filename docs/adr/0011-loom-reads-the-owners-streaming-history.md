@@ -4,7 +4,7 @@ Loom imports the app owner's Streaming History, the file of every play Spotify s
 
 - Only the app owner's file, and only while Loom runs locally. Revisit before deploying or inviting anyone: a friend's file would put their data, and the Spotify app they share, at the same risk.
 - The model still never sees what Loom fetches through its Spotify Connection: top artists, followed Artists, saved Albums, Liked Songs, or names and images from the API.
-- Streaming History is authoritative for the period it covers. After its last play, Loom mirrors ListenBrainz: fetches keep it current, and a monthly ListenBrainz export from that date picks up late plays, MBIDs ListenBrainz matched later, and deletions. This replaces ADR 0010's one-time ListenBrainz export upload.
+- Streaming History is authoritative for the period it covers. After its last play, Loom mirrors ListenBrainz: fetches keep it current, and a monthly Catch-up picks up late plays, MBIDs ListenBrainz matched later, and deletions. ADR 0012 replaces the monthly ListenBrainz export this first named. This replaces ADR 0010's one-time ListenBrainz export upload.
 - A newer Streaming History replaces only the ListenBrainz Listens that came from Spotify inside its period. Plays ListenBrainz got from other players stay.
 - Streaming History Listens get MBIDs at import from ListenBrainz's metadata lookup, the same matcher ListenBrainz runs on its own listens, so they agree with fetched Listens. This sends artist and track names to ListenBrainz, which already holds these plays. Rows it can't match keep their names (ADR 0007).
 - Plays under 30 seconds become Skips, not Listens. IP addresses, podcasts, audiobooks, videos and private-session plays aren't imported.

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConnectionsRouteImport } from './routes/connections'
 import { Route as ConversationRouteImport } from './routes/conversation'
 import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as ListeningRouteImport } from './routes/listening'
 import { Route as UploadRouteImport } from './routes/upload'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
@@ -39,6 +40,11 @@ const ConversationRoute = ConversationRouteImport.update({
 const ExploreRoute = ExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ListeningRoute = ListeningRouteImport.update({
+  id: '/listening',
+  path: '/listening',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UploadRoute = UploadRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/connections': typeof ConnectionsRoute
   '/conversation': typeof ConversationRoute
   '/explore': typeof ExploreRoute
+  '/listening': typeof ListeningRoute
   '/upload': typeof UploadRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/connections': typeof ConnectionsRoute
   '/conversation': typeof ConversationRoute
   '/explore': typeof ExploreRoute
+  '/listening': typeof ListeningRoute
   '/upload': typeof UploadRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/connections': typeof ConnectionsRoute
   '/conversation': typeof ConversationRoute
   '/explore': typeof ExploreRoute
+  '/listening': typeof ListeningRoute
   '/upload': typeof UploadRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/conversation'
     | '/explore'
+    | '/listening'
     | '/upload'
     | '/auth/callback'
     | '/auth/login'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/conversation'
     | '/explore'
+    | '/listening'
     | '/upload'
     | '/auth/callback'
     | '/auth/login'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/conversation'
     | '/explore'
+    | '/listening'
     | '/upload'
     | '/auth/callback'
     | '/auth/login'
@@ -164,6 +176,7 @@ export interface RootRouteChildren {
   ConnectionsRoute: typeof ConnectionsRoute
   ConversationRoute: typeof ConversationRoute
   ExploreRoute: typeof ExploreRoute
+  ListeningRoute: typeof ListeningRoute
   UploadRoute: typeof UploadRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthLoginRoute: typeof AuthLoginRoute
@@ -201,6 +214,13 @@ declare module '@tanstack/react-router' {
       path: '/explore'
       fullPath: '/explore'
       preLoaderRoute: typeof ExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/listening': {
+      id: '/listening'
+      path: '/listening'
+      fullPath: '/listening'
+      preLoaderRoute: typeof ListeningRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/upload': {
@@ -260,6 +280,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnectionsRoute: ConnectionsRoute,
   ConversationRoute: ConversationRoute,
   ExploreRoute: ExploreRoute,
+  ListeningRoute: ListeningRoute,
   UploadRoute: UploadRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthLoginRoute: AuthLoginRoute,

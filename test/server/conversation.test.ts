@@ -1,10 +1,12 @@
 import { env } from "cloudflare:workers";
+import { count, eq } from "drizzle-orm";
 import { http, HttpResponse } from "msw";
 import { type } from "arktype";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { connectListenBrainz } from "@/core/connections";
 import { MESSAGES } from "@/core/messages";
 import { getDb } from "@/db/client";
+import { connections, plays } from "@/db/schema";
 import { answerAsListener } from "@/server/answer-as-listener";
 import { conversationInput } from "@/server/conversation";
 import artistStats from "../fixtures/listenbrainz/stats/artists.json";
@@ -13,7 +15,12 @@ import noToolCall from "../fixtures/ollama/no-tool-call/1.json";
 import oneToolCall1 from "../fixtures/ollama/one-tool-call/1.json";
 import oneToolCall2 from "../fixtures/ollama/one-tool-call/2.json";
 import { LOCAL_ORIGIN, signedInListener } from "../helpers/auth";
-import { ollamaReplies, ollamaRespondsWith } from "../helpers/ollama";
+import { listenBrainzListens } from "../helpers/listenbrainz";
+import {
+  OLLAMA_CHAT_URL,
+  ollamaReplies,
+  ollamaRespondsWith,
+} from "../helpers/ollama";
 import { network } from "../network";
 
 const TOKEN = "6f1d2c3b-0a9e-4b8d-9c7f-1e2d3c4b5a69";
@@ -65,6 +72,8 @@ beforeEach(async () => {
       },
     ),
   );
+  // A first question fetches new Listens. Tests that care set their own
+  listenBrainzListens([]);
   // Only alice links ListenBrainz
   await connectListenBrainz(
     { db: getDb(env), env, listenerId: "alice", now: new Date() },
@@ -159,6 +168,184 @@ describe("Asking Loom as the signed-in Listener", () => {
     expect(result).toEqual({
       ok: true,
       value: { text: MESSAGES.ollama_unavailable, toolCalls: [] },
+    });
+  });
+});
+
+describe("Fetching new Listens first", () => {
+  const NEW_LISTEN = { at: new Date("2026-12-20T09:00:00Z"), track: "Not" };
+  const LATER_QUESTION = [
+    QUESTION,
+    { role: "assistant", content: "Big Thief, with 52 Listens." },
+    { role: "user", content: "And the month before?" },
+  ] as const;
+
+  // Alice linked ListenBrainz before her new listen
+  beforeEach(async () => {
+    await getDb(env)
+      .update(connections)
+      .set({ linkedAt: new Date("2026-11-29T12:00:00Z") })
+      .where(eq(connections.listenerId, "alice"));
+  });
+
+  async function alicesPlays() {
+    const [row] = await getDb(env)
+      .select({ count: count() })
+      .from(plays)
+      .where(eq(plays.listenerId, "alice"));
+    return row.count;
+  }
+
+  it("stores new Listens before asking the model the first question", async () => {
+    listenBrainzListens([NEW_LISTEN]);
+    const playsWhenAsked: number[] = [];
+    network.use(
+      http.post(OLLAMA_CHAT_URL, async () => {
+        playsWhenAsked.push(await alicesPlays());
+        return HttpResponse.json(noToolCall);
+      }),
+    );
+
+    const result = await answerAsListener(
+      serverFnRequest(alice.sessionCookie),
+      { messages: [QUESTION], timeZone: TIME_ZONE },
+    );
+
+    expect(playsWhenAsked).toEqual([1]);
+    expect(result).toEqual({
+      ok: true,
+      value: { text: noToolCall.message.content, toolCalls: [] },
+    });
+  });
+
+  it("doesn't fetch for a later question", async () => {
+    const log = listenBrainzListens([NEW_LISTEN]);
+    ollamaReplies([noToolCall]);
+
+    await answerAsListener(serverFnRequest(alice.sessionCookie), {
+      messages: [...LATER_QUESTION],
+      timeZone: TIME_ZONE,
+    });
+
+    expect(log.requests).toEqual([]);
+    expect(await alicesPlays()).toBe(0);
+  });
+
+  it.each([
+    [429, "Couldn't fetch new Listens. " + MESSAGES.listenbrainz_rate_limited],
+    [503, "Couldn't fetch new Listens. " + MESSAGES.listenbrainz_unavailable],
+  ])(
+    "answers anyway when ListenBrainz answers %i, with a notice",
+    async (status, notice) => {
+      listenBrainzListens([], {
+        fail: () => new HttpResponse(null, { status }),
+      });
+      const requests = ollamaReplies([noToolCall]);
+
+      const result = await answerAsListener(
+        serverFnRequest(alice.sessionCookie),
+        { messages: [QUESTION], timeZone: TIME_ZONE },
+      );
+
+      expect(requests).toHaveLength(1);
+      expect(result).toEqual({
+        ok: true,
+        value: { text: noToolCall.message.content, toolCalls: [], notice },
+      });
+    },
+  );
+
+  // ListenBrainz shouldn't answer these, so there's no plain reason to give
+  it.each([400, 403])(
+    "answers anyway when ListenBrainz answers %i, with a plain notice",
+    async status => {
+      listenBrainzListens([], {
+        fail: () => new HttpResponse(null, { status }),
+      });
+      const requests = ollamaReplies([noToolCall]);
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      onTestFinished(() => logged.mockRestore());
+
+      await expect(
+        answerAsListener(serverFnRequest(alice.sessionCookie), {
+          messages: [QUESTION],
+          timeZone: TIME_ZONE,
+        }),
+      ).resolves.toEqual({
+        ok: true,
+        value: {
+          text: noToolCall.message.content,
+          toolCalls: [],
+          notice: "Couldn't fetch new Listens.",
+        },
+      });
+      expect(requests).toHaveLength(1);
+      expect(logged).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("answers after 2 pages, saying the rest comes later", async () => {
+    const start = new Date("2026-12-01T00:00:00Z").getTime();
+    const log = listenBrainzListens(
+      Array.from({ length: 2500 }, (_, i) => ({
+        at: new Date(start + i * 1000),
+        track: `Track ${i}`,
+      })),
+    );
+    ollamaReplies([noToolCall]);
+
+    const result = await answerAsListener(
+      serverFnRequest(alice.sessionCookie),
+      { messages: [QUESTION], timeZone: TIME_ZONE },
+    );
+
+    expect(log.requests).toHaveLength(2);
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        text: noToolCall.message.content,
+        toolCalls: [],
+        notice:
+          "Loom fetched only some of your new Listens. The Listening page fetches the rest.",
+      },
+    });
+    expect(await alicesPlays()).toBe(1999);
+  });
+
+  it("adds no notice when it fetched in the last 15 minutes", async () => {
+    await getDb(env)
+      .update(connections)
+      .set({ listensFetchedAt: new Date(Date.now() - 5 * 60 * 1000) })
+      .where(eq(connections.listenerId, "alice"));
+    const log = listenBrainzListens([], {
+      fail: () => new HttpResponse(null, { status: 429 }),
+    });
+    ollamaReplies([noToolCall]);
+
+    const result = await answerAsListener(
+      serverFnRequest(alice.sessionCookie),
+      { messages: [QUESTION], timeZone: TIME_ZONE },
+    );
+
+    expect(log.requests).toEqual([]);
+    expect(result).toStrictEqual({
+      ok: true,
+      value: { text: noToolCall.message.content, toolCalls: [] },
+    });
+  });
+
+  it("asks nothing and adds no notice without ListenBrainz", async () => {
+    const log = listenBrainzListens([NEW_LISTEN]);
+
+    const result = await answerAsListener(serverFnRequest(bob.sessionCookie), {
+      messages: [QUESTION],
+      timeZone: TIME_ZONE,
+    });
+
+    expect(log.requests).toEqual([]);
+    expect(result).toStrictEqual({
+      ok: true,
+      value: { text: MESSAGES.listenbrainz_not_connected, toolCalls: [] },
     });
   });
 });

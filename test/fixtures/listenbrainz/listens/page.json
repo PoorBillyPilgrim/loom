@@ -1,0 +1,95 @@
+{
+  "payload": {
+    "count": 3,
+    "latest_listen_ts": 1797759045,
+    "listens": [
+      {
+        "inserted_at": 1797759050,
+        "listened_at": 1797759045,
+        "recording_msid": "4a1c6b8e-2f3d-4e5a-9b7c-1d2e3f4a5b6c",
+        "track_metadata": {
+          "additional_info": {
+            "submission_client": "Navidrome",
+            "submission_client_version": "0.53.3"
+          },
+          "artist_name": "Pale Harbor",
+          "release_name": "Low Tide Hymns",
+          "track_name": "Lanterns"
+        },
+        "user_name": "lb-alice"
+      },
+      {
+        "inserted_at": 1797757700,
+        "listened_at": 1797757452,
+        "recording_msid": "7c2d9e1f-3a4b-4c5d-8e6f-2a3b4c5d6e7f",
+        "track_metadata": {
+          "additional_info": {
+            "duration_ms": 248000,
+            "music_service": "spotify.com",
+            "origin_url": "https://open.spotify.com/track/2fuCquhmrzHpu5xcA1ci9x",
+            "spotify_album_id": "https://open.spotify.com/album/6reTSIf5MoBco62rk8T7Q1",
+            "submission_client": "listenbrainz"
+          },
+          "artist_name": "Queen & David Bowie",
+          "mbid_mapping": {
+            "artist_mbids": [
+              "0383dadf-2a4e-4d10-a46a-e9e041da8eb3",
+              "5441c29d-3602-4898-b1a1-b77fa23b8e50"
+            ],
+            "artists": [
+              {
+                "artist_credit_name": "Queen",
+                "artist_mbid": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3",
+                "join_phrase": " & "
+              },
+              {
+                "artist_credit_name": "David Bowie",
+                "artist_mbid": "5441c29d-3602-4898-b1a1-b77fa23b8e50",
+                "join_phrase": ""
+              }
+            ],
+            "recording_mbid": "32c7e292-14f1-4080-bddf-ef852e0a4c59",
+            "recording_name": "Under Pressure"
+          },
+          "release_name": "Hot Space",
+          "track_name": "Under Pressure"
+        },
+        "user_name": "lb-alice"
+      },
+      {
+        "inserted_at": 1797757300,
+        "listened_at": 1797757200,
+        "recording_msid": "9e3f1a2b-4c5d-4e6f-8a7b-3c4d5e6f7a8b",
+        "track_metadata": {
+          "additional_info": {
+            "music_service": "bandcamp.com",
+            "origin_url": "https://bigthief.bandcamp.com/track/not",
+            "submission_client": "Web Scrobbler"
+          },
+          "artist_name": "Big Thief",
+          "mbid_mapping": {
+            "artist_mbids": ["9f81247f-7f57-42f3-a8ba-75bef554e591"],
+            "artists": [
+              {
+                "artist_credit_name": "Big Thief",
+                "artist_mbid": "9f81247f-7f57-42f3-a8ba-75bef554e591",
+                "join_phrase": ""
+              }
+            ],
+            "caa_id": 26830156219,
+            "caa_release_mbid": "2d6a6b4e-1f3c-4d5e-9a8b-7c6d5e4f3a2b",
+            "recording_mbid": "d7a83b9e-3623-4a2f-8a19-715a8ae374a5",
+            "recording_name": "Not",
+            "release_group_mbid": "7b95343d-835d-474c-bba0-0025462b36c5",
+            "release_mbid": "2d6a6b4e-1f3c-4d5e-9a8b-7c6d5e4f3a2b"
+          },
+          "release_name": "Two Hands",
+          "track_name": "Not"
+        },
+        "user_name": "lb-alice"
+      }
+    ],
+    "oldest_listen_ts": 1700000000,
+    "user_id": "lb-alice"
+  }
+}

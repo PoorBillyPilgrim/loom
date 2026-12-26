@@ -153,3 +153,105 @@ export function listenBrainzMatches({
   );
   return log;
 }
+
+const LISTENS_URL = "https://api.listenbrainz.org/1/user/:user/listens";
+
+/** One made-up listen, written the way ListenBrainz answers it */
+export type ListenSpec = {
+  // Whole seconds, as ListenBrainz stores them
+  at: Date;
+  artist?: string;
+  track: string;
+  album?: string;
+  musicService?: string;
+  mapping?: {
+    artistMbids: string[];
+    recordingMbid: string;
+    releaseGroupMbid?: string;
+  };
+};
+
+function apiListen(spec: ListenSpec, user: string) {
+  const seconds = spec.at.getTime() / 1000;
+  const { mapping } = spec;
+  return {
+    inserted_at: seconds + 5,
+    listened_at: seconds,
+    recording_msid: crypto.randomUUID(),
+    track_metadata: {
+      additional_info: {
+        submission_client: "Web Scrobbler",
+        ...(spec.musicService && { music_service: spec.musicService }),
+      },
+      artist_name: spec.artist ?? "Big Thief",
+      track_name: spec.track,
+      ...(spec.album && { release_name: spec.album }),
+      ...(mapping && {
+        mbid_mapping: {
+          artist_mbids: mapping.artistMbids,
+          recording_mbid: mapping.recordingMbid,
+          recording_name: spec.track,
+          ...(mapping.releaseGroupMbid && {
+            release_group_mbid: mapping.releaseGroupMbid,
+          }),
+        },
+      }),
+    },
+    user_name: user,
+  };
+}
+
+export type ListensLog = {
+  requests: {
+    user: string;
+    minTs: number;
+    count: number;
+    authorization: string | null;
+  }[];
+};
+
+/**
+ * ListenBrainz's listens for every user, answering as its server does: the `count` oldest after `min_ts`, sorted newest first.
+ * `fail` picks calls (0-based) to answer with its response instead.
+ */
+export function listenBrainzListens(
+  listens: ListenSpec[],
+  {
+    fail = () => undefined,
+  }: { fail?: (call: number) => Response | undefined } = {},
+): ListensLog {
+  const log: ListensLog = { requests: [] };
+  network.use(
+    http.get(LISTENS_URL, ({ request, params }) => {
+      const search = new URL(request.url).searchParams;
+      const user = String(params.user);
+      const minTs = Number(search.get("min_ts"));
+      const count = Number(search.get("count"));
+      const call = log.requests.length;
+      log.requests.push({
+        user,
+        minTs,
+        count,
+        authorization: request.headers.get("Authorization"),
+      });
+      const failure = fail(call);
+      if (failure) return failure;
+      const page = listens
+        .filter(listen => listen.at.getTime() / 1000 > minTs)
+        .sort((a, b) => a.at.getTime() - b.at.getTime())
+        .slice(0, count)
+        .reverse()
+        .map(listen => apiListen(listen, user));
+      return HttpResponse.json({
+        payload: {
+          count: page.length,
+          latest_listen_ts: 0,
+          listens: page,
+          oldest_listen_ts: 0,
+          user_id: user,
+        },
+      });
+    }),
+  );
+  return log;
+}

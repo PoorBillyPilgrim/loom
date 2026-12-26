@@ -101,6 +101,8 @@ export async function signedInListener(id = "listener-1", now = new Date()) {
 /** Runs the real Connect Spotify redirect, so the callback sees the same cookie and state Spotify would send back */
 export async function startSpotifyConnect(
   sessionCookie: string,
+  // The session's clock, so a session made at a fixed date doesn't expire as real time passes
+  now: Date,
   origin = LOCAL_ORIGIN,
 ) {
   const response = await handleConnectSpotify(
@@ -108,6 +110,7 @@ export async function startSpotifyConnect(
       headers: { Cookie: sessionCookie },
     }),
     env,
+    now,
   );
   const location = new URL(
     response.headers.get("Location") ?? "http://missing.invalid",
