@@ -21,7 +21,7 @@ An outside account a Listener links to Loom: Spotify or ListenBrainz. Connection
 _Avoid_: Integration, login, linked account
 
 **Disconnect**:
-Unlinking one Connection. Loom deletes everything it got from that Connection and keeps the Listener's Triage decisions. MusicBrainz IDs that ListenBrainz looked up for the Listener's Plays stay, since they are MusicBrainz's, not the Listener's.
+Unlinking one Connection. Loom deletes everything it got from that Connection and keeps the Listener's Triage decisions. MusicBrainz IDs and names that ListenBrainz looked up for the Listener's Plays stay, since they are MusicBrainz's, not the Listener's.
 _Avoid_: Unlink, remove, log out
 
 **Leave**:
@@ -49,6 +49,14 @@ _Avoid_: Export, data download, extended history
 **Catch-up**:
 Loom re-reading the Listener's recent ListenBrainz listens to pick up plays that arrived late, new MusicBrainz matches, and deletions. Runs about once a month.
 _Avoid_: Export, sync, refresh
+
+**Top List**:
+A Listener's most-Listened Artists, Albums, or Tracks over a Range. A Listen of a Track credited to several Artists counts for each of them.
+_Avoid_: Chart, stats, leaderboard
+
+**Range**:
+The stretch of time a Top List covers, in the Listener's time zone: this week (from Monday), this month or this year so far; the last 7, 30 or 365 days, counting today; or all time.
+_Avoid_: Period, window, timeframe
 
 ## Conversations
 

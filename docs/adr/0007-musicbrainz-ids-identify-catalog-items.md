@@ -4,7 +4,7 @@ Every Catalog Item is identified by its MusicBrainz ID (MBID). A Spotify ID is l
 
 Suggestions Loom can't confidently match to one MBID are dropped, and the drops are counted and logged. MusicBrainz is thin on very new releases and small Bandcamp-only artists, so this will sometimes hide exactly the artists Loom cares about; the counts are there to measure that cost before we revisit it. Today's Sources, ListenBrainz and MusicBrainz relationships (0009), return MBIDs, so nothing is dropped and nothing is counted. The count comes back if a Source that matches by name, such as Last.fm, is added.
 
-Listens are not Catalog Items, so this rule doesn't apply to them. Every Listen is kept with the names it came with, plus an MBID when ListenBrainz matched one. Dropping unmatched Listens would quietly remove plays from a Listener's charts, mostly of the small artists MusicBrainz lacks. Charts group by MBID where there is one, and by tidied name otherwise.
+Listens are not Catalog Items, so this rule doesn't apply to them. Every Listen is kept with the names it came with, plus an MBID when ListenBrainz matched one. Dropping unmatched Listens would quietly remove plays from a Listener's Top Lists, mostly of the small artists MusicBrainz lacks. Top Lists group by MBID where there is one, and by tidied name otherwise.
 
 ## Considered Options
 
