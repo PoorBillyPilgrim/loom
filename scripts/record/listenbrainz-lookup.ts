@@ -60,7 +60,7 @@ async function main() {
     await new Promise(resolve => setTimeout(resolve, 1000));
     const params = new URLSearchParams({
       recording_mbids: recordingMbids.join(","),
-      inc: "release",
+      inc: "artist release",
     });
     const recording = await send(token, `/1/metadata/recording/?${params}`);
 

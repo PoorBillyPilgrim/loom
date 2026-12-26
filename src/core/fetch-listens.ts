@@ -9,7 +9,7 @@ import {
   LISTENS_PER_PAGE,
   listensPage,
 } from "@/listenbrainz/listens";
-import { releaseGroups } from "@/listenbrainz/metadata";
+import { recordingDetails } from "@/listenbrainz/metadata";
 
 export type ListensFetch =
   | { status: "not_connected" }
@@ -144,7 +144,7 @@ export async function fetchNewListens(
         ? [listen.recordingMbid]
         : [],
     );
-    const groups = await releaseGroups([...new Set(missingGroups)], pacer, {
+    const details = await recordingDetails([...new Set(missingGroups)], pacer, {
       retry: false,
     });
     added += await insertListens(
@@ -153,7 +153,8 @@ export async function fetchNewListens(
         ...listen,
         releaseGroupMbid:
           listen.releaseGroupMbid ??
-          (listen.recordingMbid && groups.get(listen.recordingMbid)) ??
+          (listen.recordingMbid &&
+            details.get(listen.recordingMbid)?.releaseGroupMbid) ??
           null,
       })),
     );

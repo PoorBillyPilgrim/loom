@@ -79,23 +79,35 @@ const unavailable = () => new HttpResponse(null, { status: 503 });
 /**
  * ListenBrainz's lookup and recording metadata, answering from the recorded fixtures.
  * `knows: false` answers every lookup with no match. `failLookup` and `failRecording` pick calls (0-based) to answer 503.
- * `withoutRelease` lists recordings answered with no release.
+ * `withoutRelease` lists recordings answered with no release, `withoutArtists` with no artists, and `missingRecordings` not answered at all.
  */
 export function listenBrainzMatches({
   knows = true,
   failLookup = () => false,
   failRecording = () => false,
   withoutRelease = [],
+  withoutArtists = [],
+  missingRecordings = [],
 }: {
   knows?: boolean;
   failLookup?: (call: number) => boolean;
   failRecording?: (call: number) => boolean;
   withoutRelease?: string[];
+  withoutArtists?: string[];
+  missingRecordings?: string[];
 } = {}): ListenBrainzLog {
   const log: ListenBrainzLog = {
     lookups: [],
     lookupAuthorizations: [],
     recordingRequests: [],
+  };
+  const recordingAnswer = (mbid: string) => {
+    if (withoutRelease.includes(mbid))
+      return { recording: { name: "No release" } };
+    if (!withoutArtists.includes(mbid)) return RECORDINGS[mbid];
+    const answer = { ...(RECORDINGS[mbid] as Record<string, unknown>) };
+    delete answer.artist;
+    return answer;
   };
   network.use(
     http.post(LOOKUP_URL, async ({ request }) => {
@@ -140,13 +152,10 @@ export function listenBrainzMatches({
       return HttpResponse.json(
         Object.fromEntries(
           mbids
-            .filter(mbid => mbid in RECORDINGS)
-            .map(mbid => [
-              mbid,
-              withoutRelease.includes(mbid)
-                ? { recording: { name: "No release" } }
-                : RECORDINGS[mbid],
-            ]),
+            .filter(
+              mbid => mbid in RECORDINGS && !missingRecordings.includes(mbid),
+            )
+            .map(mbid => [mbid, recordingAnswer(mbid)]),
         ),
       );
     }),

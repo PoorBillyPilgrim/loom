@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { asc, eq } from "drizzle-orm";
+import { chunks } from "@/db/chunks";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { LoomContext } from "@/core/context";
 import { LoomError } from "@/core/errors";
@@ -109,6 +110,46 @@ function lookupsOf(listenerId: string) {
     .where(eq(playLookups.listenerId, listenerId));
 }
 
+/** Matched Plays as Loom stored them before it kept Artist names, one per made-up recording */
+async function insertMatchesWithoutNames(count: number) {
+  const recordings = Array.from(
+    { length: count },
+    (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+  );
+  const db = getDb(env);
+  for (const batch of chunks(recordings, 10)) {
+    await db.insert(playLookups).values(
+      batch.map(mbid => ({
+        listenerId: "alice",
+        artistName: "Pale Harbor",
+        trackName: mbid,
+        status: "matched" as const,
+        artistMbids: [BIG_THIEF],
+        recordingMbid: mbid,
+        lookedUpAt: NOW,
+      })),
+    );
+    await db.insert(plays).values(
+      batch.map(mbid => ({
+        listenerId: "alice",
+        kind: "listen" as const,
+        source: "streaming_history" as const,
+        listenedAt: NOW,
+        artistName: "Pale Harbor",
+        trackName: mbid,
+        artistMbids: [BIG_THIEF],
+        recordingMbid: mbid,
+      })),
+    );
+  }
+}
+
+/** Forgets the names a step stored, as if it ran before Loom kept them */
+async function forgetNames() {
+  await getDb(env).update(playLookups).set({ artistNames: null });
+  await getDb(env).update(plays).set({ artistNames: null });
+}
+
 const sentCount = (log: { lookups: unknown[][] }) =>
   log.lookups.map(entries => entries.length);
 
@@ -200,6 +241,110 @@ describe("matchStreamingHistory", () => {
       await playOf("alice", { artist: "Big Thief", track: "Not" }),
     ).toMatchObject([
       { artistMbids: [BIG_THIEF], recordingMbid: NOT, releaseGroupMbid: null },
+    ]);
+  });
+
+  it("gives matched Plays every credited Artist's name", async () => {
+    await upload([
+      { artist: "Queen & David Bowie", track: "Under Pressure" },
+      { artist: "Big Thief", track: "Not" },
+    ]);
+    listenBrainzMatches();
+
+    await step();
+
+    expect(
+      await playOf("alice", {
+        artist: "Queen & David Bowie",
+        track: "Under Pressure",
+      }),
+    ).toMatchObject([
+      {
+        artistMbids: [QUEEN, DAVID_BOWIE],
+        artistNames: ["Queen", "David Bowie"],
+      },
+    ]);
+    expect(
+      await playOf("alice", { artist: "Big Thief", track: "Not" }),
+    ).toMatchObject([{ artistNames: ["Big Thief"] }]);
+  });
+
+  it("counts matched Plays without names as pending, and fills them without looking them up again", async () => {
+    await upload([{ artist: "Queen & David Bowie", track: "Under Pressure" }]);
+    listenBrainzMatches();
+    await step();
+    await forgetNames();
+
+    expect(await matchProgress(context())).toMatchObject({
+      plays: 1,
+      matched: 1,
+      pending: 1,
+    });
+
+    const log = listenBrainzMatches();
+    expect(await step()).toMatchObject({ matched: 1, pending: 0 });
+    expect(log.lookups).toEqual([]);
+    expect(log.recordingRequests).toEqual([[UNDER_PRESSURE]]);
+    expect(
+      await playOf("alice", {
+        artist: "Queen & David Bowie",
+        track: "Under Pressure",
+      }),
+    ).toMatchObject([{ artistNames: ["Queen", "David Bowie"] }]);
+  });
+
+  // Left without names, the Play would stay pending and matching would never end
+  it("stores no names for a recording ListenBrainz answers without artists", async () => {
+    await upload([{ artist: "Queen & David Bowie", track: "Under Pressure" }]);
+    listenBrainzMatches({ withoutArtists: [UNDER_PRESSURE] });
+
+    expect(await step()).toMatchObject({ matched: 1, pending: 0 });
+    expect(await lookupsOf("alice")).toMatchObject([{ artistNames: [] }]);
+    expect(
+      await playOf("alice", {
+        artist: "Queen & David Bowie",
+        track: "Under Pressure",
+      }),
+    ).toMatchObject([{ artistMbids: [QUEEN, DAVID_BOWIE], artistNames: [] }]);
+  });
+
+  it("stores no names for a recording missing from ListenBrainz's answer", async () => {
+    await upload([{ artist: "Queen & David Bowie", track: "Under Pressure" }]);
+    listenBrainzMatches();
+    await step();
+    await forgetNames();
+    listenBrainzMatches({ missingRecordings: [UNDER_PRESSURE] });
+
+    expect(await step()).toMatchObject({ matched: 1, pending: 0 });
+    expect(await lookupsOf("alice")).toMatchObject([{ artistNames: [] }]);
+  });
+
+  // A partial list would put names against the wrong MBIDs
+  it("stores no names when a credited Artist has none in ListenBrainz's answer", async () => {
+    await upload([{ artist: "Queen & David Bowie", track: "Under Pressure" }]);
+    listenBrainzMatches();
+    await step();
+    await getDb(env)
+      .update(playLookups)
+      .set({ artistNames: null, artistMbids: [QUEEN, DAVID_BOWIE, BIG_THIEF] });
+    listenBrainzMatches();
+
+    expect(await step()).toMatchObject({ pending: 0 });
+    expect(await lookupsOf("alice")).toMatchObject([{ artistNames: [] }]);
+  });
+
+  it("asks for names at most 5 times a step, 50 recordings at a time", async () => {
+    await insertMatchesWithoutNames(251);
+    const log = listenBrainzMatches();
+
+    expect(await step()).toMatchObject({ pending: 1 });
+    expect(log.recordingRequests.map(mbids => mbids.length)).toEqual([
+      50, 50, 50, 50, 50,
+    ]);
+
+    expect(await step()).toMatchObject({ pending: 0 });
+    expect(log.recordingRequests.map(mbids => mbids.length)).toEqual([
+      50, 50, 50, 50, 50, 1,
     ]);
   });
 
@@ -373,6 +518,10 @@ describe("matchStreamingHistory", () => {
       track: "Not",
     });
     expect(bigThief.map(play => play.recordingMbid)).toEqual([NOT, NOT]);
+    expect(bigThief.map(play => play.artistNames)).toEqual([
+      ["Big Thief"],
+      ["Big Thief"],
+    ]);
     expect(await matchProgress(context())).toMatchObject({
       plays: 2,
       matched: 2,

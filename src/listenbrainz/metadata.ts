@@ -1,3 +1,4 @@
+import { type } from "arktype";
 import { listenBrainzPaced, type Pacer } from "@/listenbrainz/client";
 
 export type NamePair = { artistName: string; trackName: string };
@@ -8,8 +9,8 @@ export type RecordingMatch = { artistMbids: string[]; recordingMbid: string };
 export const MAX_LOOKUPS_PER_REQUEST = 50;
 // ListenBrainz refuses the whole request when artist and track names together are longer
 export const MAX_LOOKUP_CHARACTERS = 250;
-// More would make a URL longer than ListenBrainz's server takes
-export const MAX_RECORDINGS_PER_REQUEST = 100;
+// ListenBrainz answers 502 to a URL much over 3.7 KB, e.g. 100 MBIDs with commas sent as %2C
+export const MAX_RECORDINGS_PER_REQUEST = 50;
 
 // A no match carries only the echoed names and index
 type LookupEntry = {
@@ -20,8 +21,19 @@ type LookupEntry = {
 
 type RecordingMetadata = Record<
   string,
-  { release?: { release_group_mbid?: string } }
+  { release?: { release_group_mbid?: string }; artist?: unknown }
 >;
+
+// Checked apart from the rest, so a changed answer costs only the names
+const artistCredit = type({
+  artists: type({ artist_mbid: "string", name: "string" }).array(),
+});
+
+export type RecordingDetails = {
+  releaseGroupMbid: string | null;
+  // Every credited Artist, in credit order
+  artists: { mbid: string; name: string }[];
+};
 
 /** One answer per pair, in the order given, or null for no match */
 export async function lookUpRecordings(
@@ -64,14 +76,14 @@ export async function lookUpRecordings(
   return matches;
 }
 
-/** Release-group MBIDs of the recordings' canonical releases, keyed by recording MBID */
-export async function releaseGroups(
+/** Each recording's canonical release group and credited Artists, keyed by recording MBID. Recordings ListenBrainz doesn't know are left out */
+export async function recordingDetails(
   recordingMbids: string[],
   pacer: Pacer,
   // false while the Listener waits on the page
   { retry = true }: { retry?: boolean } = {},
-): Promise<Map<string, string>> {
-  const groups = new Map<string, string>();
+): Promise<Map<string, RecordingDetails>> {
+  const details = new Map<string, RecordingDetails>();
   for (
     let start = 0;
     start < recordingMbids.length;
@@ -81,18 +93,31 @@ export async function releaseGroups(
       start,
       start + MAX_RECORDINGS_PER_REQUEST,
     );
-    // The lookup returns no release group. This endpoint needs no token
+    // The lookup returns no release group or Artist names. This endpoint needs no token
     const metadata = await listenBrainzPaced<RecordingMetadata>(
       pacer,
       "/1/metadata/recording/",
       null,
-      { params: { recording_mbids: batch.join(","), inc: "release" }, retry },
+      {
+        params: { recording_mbids: batch.join(","), inc: "artist release" },
+        retry,
+      },
     );
-    for (const [recordingMbid, { release }] of Object.entries(metadata)) {
-      if (release?.release_group_mbid) {
-        groups.set(recordingMbid, release.release_group_mbid);
-      }
+    for (const [recordingMbid, { release, artist }] of Object.entries(
+      metadata,
+    )) {
+      const credit = artistCredit(artist);
+      details.set(recordingMbid, {
+        releaseGroupMbid: release?.release_group_mbid ?? null,
+        artists:
+          credit instanceof type.errors
+            ? []
+            : credit.artists.map(({ artist_mbid, name }) => ({
+                mbid: artist_mbid,
+                name,
+              })),
+      });
     }
   }
-  return groups;
+  return details;
 }
