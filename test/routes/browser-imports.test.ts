@@ -42,6 +42,7 @@ describe("Pages in the browser", () => {
     "/src/routes/connections.tsx",
     "/src/routes/conversation.tsx",
     "/src/routes/upload.tsx",
+    "/src/routes/listening.tsx",
   ])("%s imports no server-only code", route => {
     expect(browserImportChains(route, isServerOnly)).toEqual([]);
   });

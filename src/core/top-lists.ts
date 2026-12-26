@@ -2,7 +2,7 @@ import type { LoomContext } from "@/core/context";
 import { rangeBounds, type Range } from "@/core/range";
 import { tidy } from "@/core/tidy";
 
-// artist is null for top Artists. key is the MBID, or "name:" and the tidied name
+// artist is null for top Artists. key is the MBID, or "name:" and the tidied name, e.g. "name:paleharbor/lowtidehymns"
 export type TopRow = {
   key: string;
   name: string;
@@ -114,7 +114,7 @@ function namedVariant(row: NamedRow): Variant {
     mbid: row.mbid,
     name: row.name,
     fallbackName: row.name,
-    keys: [`${tidy(row.credit)}\u0000${tidy(row.name)}`],
+    keys: [`${tidy(row.credit)}/${tidy(row.name)}`],
     artist: row.credit,
     listens: row.listens,
     lastAt: row.last_at,
