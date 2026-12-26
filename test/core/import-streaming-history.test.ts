@@ -130,6 +130,7 @@ describe("importStreamingHistory", () => {
       connCountry: "US",
       // Matching to MusicBrainz comes after the upload
       artistMbids: null,
+      artistNames: null,
       recordingMbid: null,
       releaseGroupMbid: null,
     });

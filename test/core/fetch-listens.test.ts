@@ -342,6 +342,7 @@ describe("what a fetched Listen keeps", () => {
         musicService: "bandcamp.com",
         mapping: {
           artistMbids: [BIG_THIEF],
+          artistNames: ["Big Thief"],
           recordingMbid: NOT,
           releaseGroupMbid: TWO_HANDS_GROUP,
         },
@@ -378,6 +379,7 @@ describe("what a fetched Listen keeps", () => {
         artistName: "Big Thief",
         albumName: "Two Hands",
         artistMbids: [BIG_THIEF],
+        artistNames: ["Big Thief"],
         recordingMbid: NOT,
         releaseGroupMbid: TWO_HANDS_GROUP,
         ...unknown,
@@ -393,9 +395,35 @@ describe("what a fetched Listen keeps", () => {
         artistName: "Pale Harbor",
         albumName: null,
         artistMbids: null,
+        artistNames: null,
         recordingMbid: null,
         releaseGroupMbid: null,
         ...unknown,
+      },
+    ]);
+  });
+
+  it("keeps every credited Artist's name, in the order of their MBIDs", async () => {
+    listenBrainzListens([
+      {
+        at: at("2026-12-20T09:04:12Z"),
+        artist: "Queen & David Bowie",
+        track: "Under Pressure",
+        mapping: {
+          artistMbids: [QUEEN, DAVID_BOWIE],
+          artistNames: ["Queen", "David Bowie"],
+          recordingMbid: UNDER_PRESSURE,
+          releaseGroupMbid: HOT_SPACE_GROUP,
+        },
+      },
+    ]);
+
+    await fetchFor();
+
+    expect(await fetchedPlays()).toMatchObject([
+      {
+        artistMbids: [QUEEN, DAVID_BOWIE],
+        artistNames: ["Queen", "David Bowie"],
       },
     ]);
   });

@@ -66,18 +66,20 @@ async function insertListens(ctx: LoomContext, listens: FetchedListen[]) {
       ...listen,
       listenedAt: listen.listenedAt.getTime(),
       artistMbids: listen.artistMbids && JSON.stringify(listen.artistMbids),
+      artistNames: listen.artistNames && JSON.stringify(listen.artistNames),
     })),
   );
   const result = await ctx.env.DB.prepare(
     `INSERT INTO plays (
       listener_id, kind, source, music_service, listened_at, track_name,
-      artist_name, album_name, artist_mbids, recording_mbid, release_group_mbid
+      artist_name, album_name, artist_mbids, artist_names, recording_mbid,
+      release_group_mbid
     )
     SELECT
       ?1, 'listen', 'listenbrainz', value ->> 'musicService',
       value ->> 'listenedAt', value ->> 'trackName', value ->> 'artistName',
-      value ->> 'albumName', value ->> 'artistMbids', value ->> 'recordingMbid',
-      value ->> 'releaseGroupMbid'
+      value ->> 'albumName', value ->> 'artistMbids', value ->> 'artistNames',
+      value ->> 'recordingMbid', value ->> 'releaseGroupMbid'
     FROM json_each(?2)
     WHERE true
     ON CONFLICT DO NOTHING`,

@@ -166,6 +166,8 @@ export type ListenSpec = {
   musicService?: string;
   mapping?: {
     artistMbids: string[];
+    // Same order as artistMbids
+    artistNames?: string[];
     recordingMbid: string;
     releaseGroupMbid?: string;
   };
@@ -189,6 +191,13 @@ function apiListen(spec: ListenSpec, user: string) {
       ...(mapping && {
         mbid_mapping: {
           artist_mbids: mapping.artistMbids,
+          ...(mapping.artistNames && {
+            artists: mapping.artistNames.map((name, i) => ({
+              artist_credit_name: name,
+              artist_mbid: mapping.artistMbids[i],
+              join_phrase: i < mapping.artistMbids.length - 1 ? " & " : "",
+            })),
+          }),
           recording_mbid: mapping.recordingMbid,
           recording_name: spec.track,
           ...(mapping.releaseGroupMbid && {
