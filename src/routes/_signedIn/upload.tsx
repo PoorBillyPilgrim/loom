@@ -89,7 +89,7 @@ const MATCH_FAILED = (
 
 export const Route = createFileRoute("/_signedIn/upload")({
   beforeLoad: ({ context }) => {
-    if (!context.isOwner) throw redirect({ to: "/" });
+    if (!context.isOwner) throw redirect({ to: "/listening" });
   },
   component: UploadPage,
 });

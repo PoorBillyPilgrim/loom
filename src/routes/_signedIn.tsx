@@ -62,7 +62,8 @@ function SignedInLayout() {
             opened={menuOpened}
             onClick={toggleMenu}
             size="sm"
-            aria-label="Open menu"
+            aria-label="Menu"
+            aria-expanded={menuOpened}
           />
           <HomeLink />
         </Group>
@@ -71,18 +72,22 @@ function SignedInLayout() {
       <AppShell.Navbar p="md" visibleFrom="sm">
         <SidebarNav isOwner={isOwner} />
       </AppShell.Navbar>
-      <Drawer
+      <Drawer.Root
         opened={menuOpened}
         onClose={closeMenu}
         size={SIDEBAR_WIDTH}
-        withCloseButton={false}
         hiddenFrom="sm"
-        styles={{ body: { height: "100%" } }}
       >
-        <nav style={{ height: "100%" }}>
-          <SidebarNav isOwner={isOwner} />
-        </nav>
-      </Drawer>
+        <Drawer.Overlay />
+        {/* The menu has no visible title, so screen readers need its name */}
+        <Drawer.Content aria-label="Menu">
+          <Drawer.Body h="100%">
+            <nav style={{ height: "100%" }}>
+              <SidebarNav isOwner={isOwner} />
+            </nav>
+          </Drawer.Body>
+        </Drawer.Content>
+      </Drawer.Root>
       <AppShell.Main>
         <Outlet />
       </AppShell.Main>
