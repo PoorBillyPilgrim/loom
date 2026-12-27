@@ -3,6 +3,7 @@ import {
   Button,
   Container,
   Group,
+  Paper,
   Stack,
   Table,
   Text,
@@ -72,9 +73,20 @@ export function ConversationPage() {
         )}
         {turns.map((turn, index) => (
           <Stack key={index} gap="xs">
-            <Text fw={600}>{turn.question}</Text>
+            <Paper
+              bg="var(--mantine-primary-color-light)"
+              radius="lg"
+              px="md"
+              py="xs"
+              maw="80%"
+              style={{ alignSelf: "flex-end", overflowWrap: "anywhere" }}
+            >
+              <VisuallyHidden>You asked</VisuallyHidden>
+              <Text style={{ whiteSpace: "pre-wrap" }}>{turn.question}</Text>
+            </Paper>
             {turn.answer ? (
-              <>
+              <Stack gap="xs">
+                <VisuallyHidden>Loom answered</VisuallyHidden>
                 {turn.answer.notice && (
                   <Text size="sm" c="dimmed">
                     {turn.answer.notice}
@@ -84,7 +96,7 @@ export function ConversationPage() {
                   {turn.answer.text}
                 </Text>
                 <ToolCalls toolCalls={turn.answer.toolCalls} />
-              </>
+              </Stack>
             ) : (
               <ThinkingDots />
             )}

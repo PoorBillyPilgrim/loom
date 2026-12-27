@@ -48,6 +48,12 @@ async function ask(question: string) {
 
 const status = () => screen.getByRole("status").textContent;
 
+/** Each question and answer as screen readers hear it, label first */
+const turns = () =>
+  screen
+    .queryAllByText(/^(You asked|Loom answered)$/)
+    .map(label => label.parentElement?.textContent ?? "");
+
 describe("Conversation page", () => {
   it("sends the whole Conversation in the browser's time zone", async () => {
     asking
@@ -160,5 +166,74 @@ describe("Conversation page", () => {
     await ask("Who did I listen to most?");
 
     expect(screen.queryByText(/^Ask about your listening/)).toBeNull();
+  });
+});
+
+describe("Conversation turns", () => {
+  it("labels each question and answer for screen readers, in order", async () => {
+    asking
+      .mockResolvedValueOnce(answered({ text: "Big Thief." }))
+      .mockResolvedValueOnce(answered({ text: "Radiohead." }));
+    renderPage();
+
+    await ask("Who did I listen to most this month?");
+    await screen.findByText("Big Thief.");
+    await ask("And last month?");
+    await screen.findByText("Radiohead.");
+
+    expect(turns()).toEqual([
+      "You askedWho did I listen to most this month?",
+      "Loom answeredBig Thief.",
+      "You askedAnd last month?",
+      "Loom answeredRadiohead.",
+    ]);
+  });
+
+  it("shows the notice, the answer text, then the tool calls, in that order", async () => {
+    asking.mockResolvedValueOnce(
+      answered({
+        text: "Big Thief, with 40 Listens.",
+        notice: "Couldn't fetch new Listens.",
+        toolCalls: [
+          {
+            label: "Top Artists, last 30 days",
+            rows: [{ name: "Big Thief", listens: 40, mbid: null }],
+          },
+        ],
+      }),
+    );
+    renderPage();
+
+    await ask("Who did I listen to most?");
+    await screen.findByText("Big Thief, with 40 Listens.");
+
+    expect(turns()).toEqual([
+      "You askedWho did I listen to most?",
+      expect.stringMatching(
+        /^Loom answeredCouldn't fetch new Listens\.Big Thief, with 40 Listens\.Top Artists, last 30 days/,
+      ),
+    ]);
+  });
+
+  it("labels only the question while Loom thinks", async () => {
+    heldAnswer();
+    renderPage();
+
+    await ask("Who did I listen to most?");
+
+    expect(turns()).toEqual(["You askedWho did I listen to most?"]);
+  });
+
+  it("labels a couldn't-answer reply like any answer", async () => {
+    asking.mockResolvedValueOnce({ ok: false, error: "ollama_unavailable" });
+    renderPage();
+
+    await ask("Who did I listen to most?");
+    await screen.findByText("Loom couldn't answer that.");
+
+    expect(turns()).toEqual([
+      "You askedWho did I listen to most?",
+      "Loom answeredLoom couldn't answer that.",
+    ]);
   });
 });
