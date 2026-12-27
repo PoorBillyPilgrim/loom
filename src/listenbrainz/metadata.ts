@@ -1,4 +1,5 @@
 import { type } from "arktype";
+import type { NamedArtist } from "@/listenbrainz/artist-names";
 import { listenBrainzPaced, type Pacer } from "@/listenbrainz/client";
 
 export type NamePair = { artistName: string; trackName: string };
@@ -32,7 +33,7 @@ const artistCredit = type({
 export type RecordingDetails = {
   releaseGroupMbid: string | null;
   // Every credited Artist, in credit order
-  artists: { mbid: string; name: string }[];
+  artists: NamedArtist[];
 };
 
 /** One answer per pair, in the order given, or null for no match */

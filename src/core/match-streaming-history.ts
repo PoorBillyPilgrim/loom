@@ -21,6 +21,7 @@ import { isOwner } from "@/core/owner";
 import { tidy } from "@/core/tidy";
 import { chunks } from "@/db/chunks";
 import { playLookups, plays } from "@/db/schema";
+import { artistNames } from "@/listenbrainz/artist-names";
 import { createPacer, type Clock } from "@/listenbrainz/client";
 import {
   lookUpRecordings,
@@ -220,15 +221,12 @@ const unmatchedRow =
     releaseGroupMbid: null,
   });
 
-/** Each credited Artist's name, found by MBID, or [] unless ListenBrainz names every one */
+// [] when ListenBrainz can't name every Artist, since null means not asked yet
 function artistNamesFor(
   artistMbids: string[],
   details: RecordingDetails | undefined,
 ): string[] {
-  const names = artistMbids.map(
-    mbid => details?.artists.find(artist => artist.mbid === mbid)?.name,
-  );
-  return names.every(name => name !== undefined) ? names : [];
+  return artistNames(artistMbids, details?.artists ?? []) ?? [];
 }
 
 /** The Listener's matched lookups without Artist names, for up to 50 recordings */

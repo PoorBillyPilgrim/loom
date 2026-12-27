@@ -1,5 +1,6 @@
 import { type } from "arktype";
 import { LoomError } from "@/core/errors";
+import { artistNames } from "@/listenbrainz/artist-names";
 import {
   type ListenBrainzCredentials,
   listenBrainzPaced,
@@ -45,7 +46,7 @@ const listensAnswer = type({
         "mbid_mapping?": type({
           recording_mbid: "string",
           "artist_mbids?": "string[] | null",
-          // Checked by artistNames, so a bad entry costs only the names
+          // Checked by creditedNames, so a bad entry costs only the names
           "artists?": "unknown",
           "release_group_mbid?": "string | null",
         }).or("null"),
@@ -59,18 +60,19 @@ const creditedArtists = type({
   artist_credit_name: "string",
 }).array();
 
-/** Each credited Artist's name, found by MBID, or null unless every one is named */
-function artistNames(
+function creditedNames(
   artistMbids: string[] | null | undefined,
   artists: unknown,
 ): string[] | null {
   const credited = creditedArtists(artists);
   if (!artistMbids || credited instanceof type.errors) return null;
-  const names = artistMbids.map(
-    mbid =>
-      credited.find(artist => artist.artist_mbid === mbid)?.artist_credit_name,
+  return artistNames(
+    artistMbids,
+    credited.map(artist => ({
+      mbid: artist.artist_mbid,
+      name: artist.artist_credit_name,
+    })),
   );
-  return names.every(name => name !== undefined) ? names : null;
 }
 
 /** The Listener's first 1,000 listens after minTs (seconds), newest first */
@@ -102,7 +104,7 @@ export async function listensPage(
     albumName: track.release_name ?? null,
     musicService: track.additional_info?.music_service ?? null,
     artistMbids: track.mbid_mapping?.artist_mbids ?? null,
-    artistNames: artistNames(
+    artistNames: creditedNames(
       track.mbid_mapping?.artist_mbids,
       track.mbid_mapping?.artists,
     ),
