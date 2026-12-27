@@ -1,5 +1,51 @@
 {
   "32c7e292-14f1-4080-bddf-ef852e0a4c59": {
+    "artist": {
+      "artist_credit_id": 810828,
+      "artists": [
+        {
+          "area": "United Kingdom",
+          "artist_mbid": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3",
+          "begin_year": 1970,
+          "join_phrase": " & ",
+          "name": "Queen",
+          "rels": {
+            "free streaming": "https://www.deezer.com/artist/412",
+            "lyrics": "https://www.musixmatch.com/artist/Queen",
+            "official homepage": "http://www.queenonline.com/",
+            "purchase for download": "https://www.beatport.com/artist/queen/15204",
+            "purchase for mail-order": "https://www.cdjapan.co.jp/person/700192881",
+            "social network": "https://www.tiktok.com/@queenofficial",
+            "streaming": "https://www.qobuz.com/gb-en/interpreter/queen/download-streaming-albums",
+            "wikidata": "https://www.wikidata.org/wiki/Q15862",
+            "youtube": "https://www.youtube.com/channel/UCiMhD4jzUqG-IgPzUmmytRQ"
+          },
+          "type": "Group"
+        },
+        {
+          "area": "England",
+          "artist_mbid": "5441c29d-3602-4898-b1a1-b77fa23b8e50",
+          "begin_year": 1947,
+          "end_year": 2016,
+          "gender": "Male",
+          "join_phrase": "",
+          "name": "David Bowie",
+          "rels": {
+            "free streaming": "https://www.deezer.com/artist/997",
+            "lyrics": "https://www.musixmatch.com/artist/David-Bowie",
+            "official homepage": "https://www.davidbowie.com/",
+            "purchase for download": "https://www.qobuz.com/gb-en/interpreter/david-bowie/38326",
+            "purchase for mail-order": "https://www.amazon.co.uk/-/e/B000AQ090A",
+            "social network": "https://www.tiktok.com/@davidbowie",
+            "streaming": "https://www.qobuz.com/gb-en/interpreter/david-bowie/38326",
+            "wikidata": "https://www.wikidata.org/wiki/Q5383",
+            "youtube": "https://www.youtube.com/channel/UCh8hlIe7EcmVilHjnrE7gNw"
+          },
+          "type": "Person"
+        }
+      ],
+      "name": "Queen & David Bowie"
+    },
     "recording": {
       "isrcs": [
         "GBCEG8100001",
@@ -205,6 +251,29 @@
     }
   },
   "70595637-9310-45f2-a266-58f8de4874a7": {
+    "artist": {
+      "artist_credit_id": 66,
+      "artists": [
+        {
+          "area": "United Kingdom",
+          "artist_mbid": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+          "begin_year": 1991,
+          "join_phrase": "",
+          "name": "Radiohead",
+          "rels": {
+            "free streaming": "https://www.deezer.com/artist/399",
+            "lyrics": "https://genius.com/artists/Radiohead",
+            "official homepage": "http://www.radiohead.com/",
+            "purchase for download": "https://www.qobuz.com/us-en/interpreter/radiohead/43840",
+            "social network": "https://www.tiktok.com/@radiohead",
+            "streaming": "https://www.qobuz.com/us-en/interpreter/radiohead/43840",
+            "wikidata": "https://www.wikidata.org/wiki/Q44190"
+          },
+          "type": "Group"
+        }
+      ],
+      "name": "Radiohead"
+    },
     "recording": {
       "first_release_date": "1992-09-21",
       "isrcs": ["GBAYE9200070"],
@@ -290,6 +359,31 @@
     }
   },
   "899a043d-67bc-420c-85ea-6fee705baeb3": {
+    "artist": {
+      "artist_credit_id": 49627,
+      "artists": [
+        {
+          "area": "United States",
+          "artist_mbid": "859d0860-d480-4efd-970c-c05d5f1776b8",
+          "begin_year": 1981,
+          "gender": "Female",
+          "join_phrase": "",
+          "name": "Beyoncé",
+          "rels": {
+            "free streaming": "https://www.deezer.com/artist/145",
+            "lyrics": "https://j-lyric.net/artist/a05254b/",
+            "official homepage": "https://www.beyonce.com/",
+            "purchase for download": "https://www.qobuz.com/us-en/interpreter/beyonce/104556",
+            "social network": "https://www.weibo.com/beyonceofficial",
+            "streaming": "https://www.qobuz.com/us-en/interpreter/beyonce/104556",
+            "wikidata": "https://www.wikidata.org/wiki/Q36153",
+            "youtube": "https://www.youtube.com/channel/UC9zX2xZIJ4cnwRsgBpHGvMg"
+          },
+          "type": "Person"
+        }
+      ],
+      "name": "Beyoncé"
+    },
     "recording": {
       "first_release_date": "2008-11-12",
       "isrcs": ["USSM10804556"],
@@ -342,6 +436,31 @@
     }
   },
   "d6d23026-0379-479e-8e40-d7a56ef63015": {
+    "artist": {
+      "artist_credit_id": 1795247,
+      "artists": [
+        {
+          "area": "United States",
+          "artist_mbid": "96855c21-b832-4366-ba12-0d2330c36a86",
+          "begin_year": 1994,
+          "gender": "Female",
+          "join_phrase": "",
+          "name": "Phoebe Bridgers",
+          "rels": {
+            "free streaming": "https://www.pandora.com/artist/phoebe-bridgers/ARxKngZ523hngx4",
+            "lyrics": "https://genius.com/artists/Phoebe-bridgers",
+            "official homepage": "https://phoebebridgers.com/",
+            "purchase for download": "https://open.qobuz.com/artist/1799114",
+            "social network": "https://www.instagram.com/phoebebridgers/",
+            "streaming": "https://tidal.com/artist/86758462",
+            "wikidata": "https://www.wikidata.org/wiki/Q24883319",
+            "youtube": "https://www.youtube.com/channel/UCh4PO1W9tVmHujIPZnfK8TQ"
+          },
+          "type": "Person"
+        }
+      ],
+      "name": "Phoebe Bridgers"
+    },
     "recording": {
       "first_release_date": "2017-07-19",
       "isrcs": ["USJ5G1714202"],
@@ -408,6 +527,30 @@
     }
   },
   "d7a83b9e-3623-4a2f-8a19-715a8ae374a5": {
+    "artist": {
+      "artist_credit_id": 1626977,
+      "artists": [
+        {
+          "area": "United States",
+          "artist_mbid": "9f81247f-7f57-42f3-a8ba-75bef554e591",
+          "begin_year": 2015,
+          "join_phrase": "",
+          "name": "Big Thief",
+          "rels": {
+            "free streaming": "https://www.deezer.com/artist/9829340",
+            "lyrics": "https://genius.com/artists/Big-thief",
+            "official homepage": "https://bigthief.net/",
+            "purchase for download": "https://www.beatport.com/artist/big-thief/863351",
+            "social network": "https://www.instagram.com/bigthiefmusic/",
+            "streaming": "https://tidal.com/artist/7851094",
+            "wikidata": "https://www.wikidata.org/wiki/Q28228836",
+            "youtube": "https://www.youtube.com/channel/UCvN64FqCG5hi2cTsOLH2lqQ"
+          },
+          "type": "Group"
+        }
+      ],
+      "name": "Big Thief"
+    },
     "recording": {
       "first_release_date": "2019-08-13",
       "isrcs": ["GBAFL1900267"],
@@ -467,6 +610,30 @@
     }
   },
   "d9642fee-939d-4357-b697-b55f9be3a17e": {
+    "artist": {
+      "artist_credit_id": 11546,
+      "artists": [
+        {
+          "area": "Iceland",
+          "artist_mbid": "f6f2326f-6b25-4170-b89d-e235b25508e8",
+          "begin_year": 1994,
+          "join_phrase": "",
+          "name": "Sigur Rós",
+          "rels": {
+            "free streaming": "https://www.deezer.com/artist/1417",
+            "lyrics": "https://www.musixmatch.com/artist/Sigur-R%C3%B3s",
+            "official homepage": "http://www.sigur-ros.co.uk/",
+            "purchase for download": "https://www.qobuz.com/us-en/interpreter/sigur-ros/382018",
+            "social network": "https://www.tiktok.com/@sigurros",
+            "streaming": "https://www.qobuz.com/us-en/interpreter/sigur-ros/382018",
+            "wikidata": "https://www.wikidata.org/wiki/Q483828",
+            "youtube": "https://www.youtube.com/channel/UCPfV1jxOwDJnQUlCVl_xIOA"
+          },
+          "type": "Group"
+        }
+      ],
+      "name": "Sigur Rós"
+    },
     "recording": {
       "first_release_date": "2005-09-07",
       "isrcs": ["GBKEE0500003", "GBKEE2500583"],
@@ -575,6 +742,31 @@
     }
   },
   "e77b161d-664d-413e-bd04-f0a8ac205735": {
+    "artist": {
+      "artist_credit_id": 1394124,
+      "artists": [
+        {
+          "area": "United States",
+          "artist_mbid": "fa58cf24-0e44-421d-8519-8bf461dcfaa5",
+          "begin_year": 1990,
+          "gender": "Female",
+          "join_phrase": "",
+          "name": "Mitski",
+          "rels": {
+            "free streaming": "https://www.deezer.com/artist/6630050",
+            "lyrics": "https://genius.com/artists/Mitski",
+            "official homepage": "https://www.mitski.com/",
+            "purchase for download": "https://www.melon.com/artist/detail.htm?artistId=1278385",
+            "social network": "https://www.tiktok.com/@mitskileaks",
+            "streaming": "https://www.melon.com/artist/detail.htm?artistId=1278385",
+            "wikidata": "https://www.wikidata.org/wiki/Q23761694",
+            "youtube": "https://www.youtube.com/channel/UC-GjYlrAWIHgwNDnbFHZ77g"
+          },
+          "type": "Person"
+        }
+      ],
+      "name": "Mitski"
+    },
     "recording": {
       "first_release_date": "2018-06-26",
       "isrcs": ["USJ5G1815009"],

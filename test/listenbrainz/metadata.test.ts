@@ -4,7 +4,7 @@ import { LoomError } from "@/core/errors";
 import { createPacer, type Pacer } from "@/listenbrainz/client";
 import {
   lookUpRecordings,
-  releaseGroups,
+  recordingDetails,
   type NamePair,
 } from "@/listenbrainz/metadata";
 import { version } from "../../package.json";
@@ -36,6 +36,7 @@ const DAVID_BOWIE = "5441c29d-3602-4898-b1a1-b77fa23b8e50";
 const UNDER_PRESSURE = "32c7e292-14f1-4080-bddf-ef852e0a4c59";
 const HOT_SPACE_GROUP = "3918b90b-340e-3779-9d7e-ba1593653498";
 const NOT = "d7a83b9e-3623-4a2f-8a19-715a8ae374a5";
+const BIG_THIEF = "9f81247f-7f57-42f3-a8ba-75bef554e591";
 const TWO_HANDS_GROUP = "7b95343d-835d-474c-bba0-0025462b36c5";
 
 type SentRequest = {
@@ -178,24 +179,86 @@ describe("lookUpRecordings", () => {
   });
 });
 
-describe("releaseGroups", () => {
+describe("recordingDetails", () => {
   it("reads each recording's canonical release group", async () => {
     recordingAnswers(() => HttpResponse.json(recording));
 
-    const groups = await releaseGroups([UNDER_PRESSURE, NOT], pacer);
+    const details = await recordingDetails([UNDER_PRESSURE, NOT], pacer);
 
     expect(sent).toHaveLength(1);
     expect(sent[0].url.searchParams.get("recording_mbids")).toBe(
       `${UNDER_PRESSURE},${NOT}`,
     );
-    expect(sent[0].url.searchParams.get("inc")).toBe("release");
+    expect(sent[0].url.searchParams.get("inc")).toBe("artist release");
     // This endpoint needs no token, so it isn't sent
     expect(sent[0].authorization).toBeNull();
-    expect(groups.get(UNDER_PRESSURE)).toBe(HOT_SPACE_GROUP);
-    expect(groups.get(NOT)).toBe(TWO_HANDS_GROUP);
+    expect(details.get(UNDER_PRESSURE)?.releaseGroupMbid).toBe(HOT_SPACE_GROUP);
+    expect(details.get(NOT)?.releaseGroupMbid).toBe(TWO_HANDS_GROUP);
   });
 
-  it("leaves out a recording ListenBrainz has no release for", async () => {
+  it("reads each recording's credited Artists, in credit order", async () => {
+    recordingAnswers(() => HttpResponse.json(recording));
+
+    const details = await recordingDetails([UNDER_PRESSURE, NOT], pacer);
+
+    expect(details.get(UNDER_PRESSURE)?.artists).toEqual([
+      { mbid: QUEEN, name: "Queen" },
+      { mbid: DAVID_BOWIE, name: "David Bowie" },
+    ]);
+    expect(details.get(NOT)?.artists).toEqual([
+      { mbid: BIG_THIEF, name: "Big Thief" },
+    ]);
+  });
+
+  // Listens carry each Artist's name as credited, so Streaming History should too
+  it("names each Artist as the credit spells them", async () => {
+    const underPressure = recording[UNDER_PRESSURE];
+    recordingAnswers(() =>
+      HttpResponse.json({
+        [UNDER_PRESSURE]: {
+          ...underPressure,
+          artist: { ...underPressure.artist, name: "Queen & Bowie" },
+        },
+      }),
+    );
+
+    const details = await recordingDetails([UNDER_PRESSURE], pacer);
+
+    expect(details.get(UNDER_PRESSURE)?.artists).toEqual([
+      { mbid: QUEEN, name: "Queen" },
+      { mbid: DAVID_BOWIE, name: "Bowie" },
+    ]);
+  });
+
+  // Names are only nice to have, so a changed answer mustn't fail matching
+  it.each([
+    ["no artist", undefined],
+    [
+      "no whole credit",
+      { artists: [{ artist_mbid: QUEEN, name: "Queen", join_phrase: "" }] },
+    ],
+    [
+      "an Artist without a join phrase",
+      { name: "Queen", artists: [{ artist_mbid: QUEEN, name: "Queen" }] },
+    ],
+    ["artists that aren't a list", { name: "Queen", artists: "Queen" }],
+    ["an Artist without a name", { artists: [{ artist_mbid: QUEEN }] }],
+  ])("gives no Artists to a recording answered with %s", async (_, artist) => {
+    recordingAnswers(() =>
+      HttpResponse.json({
+        [UNDER_PRESSURE]: { ...recording[UNDER_PRESSURE], artist },
+      }),
+    );
+
+    const details = await recordingDetails([UNDER_PRESSURE], pacer);
+
+    expect(details.get(UNDER_PRESSURE)).toEqual({
+      releaseGroupMbid: HOT_SPACE_GROUP,
+      artists: [],
+    });
+  });
+
+  it("gives no release group to a recording ListenBrainz has no release for", async () => {
     recordingAnswers(() =>
       HttpResponse.json({
         [NOT]: recording[NOT],
@@ -203,12 +266,14 @@ describe("releaseGroups", () => {
       }),
     );
 
-    const groups = await releaseGroups([UNDER_PRESSURE, NOT], pacer);
+    const details = await recordingDetails([UNDER_PRESSURE, NOT], pacer);
 
-    expect([...groups]).toEqual([[NOT, TWO_HANDS_GROUP]]);
+    expect(details.get(UNDER_PRESSURE)?.releaseGroupMbid).toBeNull();
+    expect(details.get(NOT)?.releaseGroupMbid).toBe(TWO_HANDS_GROUP);
   });
 
-  it("asks for 100 recordings at a time", async () => {
+  // ListenBrainz answers 502 to a longer URL: 100 MBIDs is 3,947 bytes, 95 is 3,759 (checked 2026-12-26)
+  it("asks for 50 recordings at a time, in a URL ListenBrainz's server takes", async () => {
     const mbids = Array.from(
       { length: 250 },
       (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
@@ -231,23 +296,30 @@ describe("releaseGroups", () => {
       }),
     );
 
-    const groups = await releaseGroups(mbids, pacer);
+    const details = await recordingDetails(mbids, pacer);
 
     expect(
       sent.map(
         request =>
           request.url.searchParams.get("recording_mbids")?.split(",").length,
       ),
-    ).toEqual([100, 100, 50]);
-    expect(groups.size).toBe(250);
-    expect(groups.get(mbids[0])).toBe(`group-${mbids[0]}`);
-    expect(groups.get(mbids[249])).toBe(`group-${mbids[249]}`);
+    ).toEqual([50, 50, 50, 50, 50]);
+    for (const request of sent) {
+      expect(
+        (request.url.pathname + request.url.search).length,
+      ).toBeLessThanOrEqual(3759);
+    }
+    expect(details.size).toBe(250);
+    expect(details.get(mbids[0])?.releaseGroupMbid).toBe(`group-${mbids[0]}`);
+    expect(details.get(mbids[249])?.releaseGroupMbid).toBe(
+      `group-${mbids[249]}`,
+    );
   });
 
   it("sends nothing for no recordings", async () => {
     recordingAnswers(() => HttpResponse.json(recording));
 
-    expect((await releaseGroups([], pacer)).size).toBe(0);
+    expect((await recordingDetails([], pacer)).size).toBe(0);
     expect(sent).toHaveLength(0);
   });
 });
@@ -258,7 +330,7 @@ describe("pacing", () => {
     recordingAnswers(() => HttpResponse.json(recording));
 
     await lookUpRecordings(PAIRS, TOKEN, pacer);
-    await releaseGroups([NOT], pacer);
+    await recordingDetails([NOT], pacer);
 
     expect(sent).toHaveLength(2);
     expect(sleeps).toEqual([1000, 1000]);
@@ -273,7 +345,7 @@ describe("pacing", () => {
     recordingAnswers(() => HttpResponse.json(recording));
 
     await lookUpRecordings(PAIRS, TOKEN, pacer);
-    await releaseGroups([NOT], pacer);
+    await recordingDetails([NOT], pacer);
 
     expect(sleeps).toEqual([1000, 7000]);
   });

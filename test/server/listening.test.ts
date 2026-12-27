@@ -1,12 +1,15 @@
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
+import { type } from "arktype";
 import { HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
 import { connections, plays } from "@/db/schema";
+import { topListsInput } from "@/server/listening";
 import {
   fetchListensAsListener,
   listeningSummaryAsListener,
+  topListsAsListener,
 } from "@/server/listening-as-listener";
 import {
   insertListener,
@@ -196,5 +199,86 @@ describe("fetchListensAsListener", () => {
       ok: false,
       error: "not_signed_in",
     });
+  });
+});
+
+describe("topListsAsListener", () => {
+  const ALL_TIME = { range: "all_time", timeZone: "America/Denver" } as const;
+  const topListsRequest = (cookie?: string) =>
+    serverFnRequest("getTopLists", cookie);
+
+  async function listen(listenerId: string, artist: string, at: string) {
+    await getDb(env)
+      .insert(plays)
+      .values({
+        listenerId,
+        kind: "listen",
+        source: "listenbrainz",
+        listenedAt: new Date(at),
+        trackName: "Lanterns",
+        artistName: artist,
+        albumName: "Low Tide Hymns",
+      });
+  }
+
+  it("shows the signed-in Listener their own Top Lists", async () => {
+    await listen("alice", "Pale Harbor", "2026-12-20T09:00:00Z");
+    await listen("alice", "Pale Harbor", "2026-12-21T09:00:00Z");
+    await listen("bob", "Big Thief", "2026-12-21T10:00:00Z");
+
+    expect(
+      await topListsAsListener(topListsRequest(alice.sessionCookie), ALL_TIME),
+    ).toEqual({
+      ok: true,
+      value: {
+        artists: [
+          {
+            key: "name:paleharbor",
+            name: "Pale Harbor",
+            artist: null,
+            listens: 2,
+          },
+        ],
+        albums: [
+          {
+            key: "name:paleharbor/lowtidehymns",
+            name: "Low Tide Hymns",
+            artist: "Pale Harbor",
+            listens: 2,
+          },
+        ],
+        tracks: [
+          {
+            key: "name:paleharbor/lanterns",
+            name: "Lanterns",
+            artist: "Pale Harbor",
+            listens: 2,
+          },
+        ],
+      },
+    });
+  });
+
+  it("refuses a signed-out visitor", async () => {
+    expect(await topListsAsListener(topListsRequest(), ALL_TIME)).toEqual({
+      ok: false,
+      error: "not_signed_in",
+    });
+  });
+});
+
+describe("What the Listening page can send for Top Lists", () => {
+  it("takes a Range and the browser's time zone", () => {
+    const input = { range: "this_week", timeZone: "America/Denver" };
+
+    expect(topListsInput(input)).toEqual(input);
+  });
+
+  it.each([
+    { range: "last_month", timeZone: "America/Denver" },
+    { range: "this_week", timeZone: "Mars/Olympus_Mons" },
+    { range: "this_week" },
+  ])("refuses %j", input => {
+    expect(topListsInput(input)).toBeInstanceOf(type.errors);
   });
 });

@@ -9,11 +9,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ClientOnly,
   Link,
@@ -21,18 +17,22 @@ import {
   redirect,
   useNavigate,
 } from "@tanstack/react-router";
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { ListeningSummary } from "@/core/listening";
 import { messageFor } from "@/core/messages";
 import { listeningSummaryQuery } from "@/queries/listening";
-import { fetchListens } from "@/server/listening";
 import { getLoginState } from "@/server/session";
 import { formatDate, formatDateTime, pluralize } from "@/ui/format";
 import { LogoutButton } from "@/ui/LogoutButton";
+import { ListeningSearch } from "@/ui/range";
+import { RangeControls } from "@/ui/RangeControls";
+import { TopListsSection } from "@/ui/TopLists";
+import { useFetchOnOpen } from "@/ui/useFetchOnOpen";
 
 const FETCH_FAILED = "Fetching new Listens failed. Try again.";
 
 export const Route = createFileRoute("/listening")({
+  validateSearch: ListeningSearch,
   beforeLoad: async () => {
     const { loggedIn } = await getLoginState();
     if (!loggedIn) throw redirect({ to: "/" });
@@ -48,6 +48,8 @@ export const Route = createFileRoute("/listening")({
 
 function ListeningPage() {
   const { data: result } = useSuspenseQuery(listeningSummaryQuery());
+  const { range } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
 
   return (
     <Container size="sm" py="xl">
@@ -61,6 +63,11 @@ function ListeningPage() {
         ) : (
           <Alert color="red">Loom couldn't load your Listens. Try again.</Alert>
         )}
+        <RangeControls
+          range={range}
+          onChange={next => void navigate({ search: { range: next } })}
+        />
+        <TopListsSection range={range} />
       </Stack>
     </Container>
   );
@@ -120,33 +127,4 @@ function ListensCard({ summary }: { summary: ListeningSummary }) {
       </Stack>
     </Card>
   );
-}
-
-/** Fetches new Listens once when the page opens, then shows the new numbers */
-function useFetchOnOpen(listenBrainzLinked: boolean) {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const fetching = useMutation({
-    mutationFn: () => fetchListens(),
-    onSuccess: async result => {
-      if (!result.ok && result.error === "not_signed_in") {
-        await navigate({ to: "/" });
-      }
-    },
-    // A fetch that fails partway keeps the pages it got, so the numbers can change either way
-    onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: listeningSummaryQuery().queryKey,
-      }),
-  });
-
-  const started = useRef(false);
-  const { mutate } = fetching;
-  useEffect(() => {
-    if (!listenBrainzLinked || started.current) return;
-    started.current = true;
-    mutate();
-  }, [listenBrainzLinked, mutate]);
-
-  return fetching;
 }

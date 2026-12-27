@@ -1,5 +1,6 @@
 import { type } from "arktype";
 import { LoomError } from "@/core/errors";
+import { artistNames } from "@/listenbrainz/artist-names";
 import {
   type ListenBrainzCredentials,
   listenBrainzPaced,
@@ -18,6 +19,8 @@ export type FetchedListen = {
   // e.g. "spotify.com" when ListenBrainz got it from Spotify
   musicService: string | null;
   artistMbids: string[] | null;
+  // Same order as artistMbids, or null when ListenBrainz doesn't name every one
+  artistNames: string[] | null;
   recordingMbid: string | null;
   releaseGroupMbid: string | null;
 };
@@ -43,12 +46,34 @@ const listensAnswer = type({
         "mbid_mapping?": type({
           recording_mbid: "string",
           "artist_mbids?": "string[] | null",
+          // Checked by creditedNames, so a bad entry costs only the names
+          "artists?": "unknown",
           "release_group_mbid?": "string | null",
         }).or("null"),
       },
     }).array(),
   },
 });
+
+const creditedArtists = type({
+  artist_mbid: "string",
+  artist_credit_name: "string",
+}).array();
+
+function creditedNames(
+  artistMbids: string[] | null | undefined,
+  artists: unknown,
+): string[] | null {
+  const credited = creditedArtists(artists);
+  if (!artistMbids || credited instanceof type.errors) return null;
+  return artistNames(
+    artistMbids,
+    credited.map(artist => ({
+      mbid: artist.artist_mbid,
+      name: artist.artist_credit_name,
+    })),
+  );
+}
 
 /** The Listener's first 1,000 listens after minTs (seconds), newest first */
 export async function listensPage(
@@ -79,6 +104,10 @@ export async function listensPage(
     albumName: track.release_name ?? null,
     musicService: track.additional_info?.music_service ?? null,
     artistMbids: track.mbid_mapping?.artist_mbids ?? null,
+    artistNames: creditedNames(
+      track.mbid_mapping?.artist_mbids,
+      track.mbid_mapping?.artists,
+    ),
     recordingMbid: track.mbid_mapping?.recording_mbid ?? null,
     releaseGroupMbid: track.mbid_mapping?.release_group_mbid ?? null,
   }));

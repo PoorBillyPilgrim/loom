@@ -1,6 +1,6 @@
 # Loom keeps its own copy of Listens
 
-ListenBrainz holds each Listener's listening record, and Loom keeps its own copy of their Listens in D1 for charts, Seeds and Known Items. ListenBrainz's stats API alone would do for top artists, but it can't give Loom charts of its own design, drops nothing we'd want kept (0007 keeps unmatched Listens), and returns 204 until its daily stats job has run. A copy also leaves room for importing a Listener's Spotify extended streaming history later, with the skips and play lengths ListenBrainz doesn't have.
+ListenBrainz holds each Listener's listening record, and Loom keeps its own copy of their Listens in D1 for Top Lists, Seeds and Known Items. ListenBrainz's stats API alone would do for top artists, but it can't give Loom Top Lists of its own design, drops nothing we'd want kept (0007 keeps unmatched Listens), and returns 204 until its daily stats job has run. A copy also leaves room for importing a Listener's Spotify extended streaming history later, with the skips and play lengths ListenBrainz doesn't have.
 
 - The first copy is a ListenBrainz export ZIP the Listener downloads and uploads to Loom.
 - After that, Loom fetches only new listens: when the Listening page opens, if the last fetch was more than about 15 minutes ago, and nightly from a Cron Trigger.

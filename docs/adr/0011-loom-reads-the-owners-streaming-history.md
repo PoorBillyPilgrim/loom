@@ -12,4 +12,4 @@ Loom imports the app owner's Streaming History, the file of every play Spotify s
 ## Considered Options
 
 - **Leave the file out** and keep ADR 0010's ListenBrainz export. Rejected: no Skips or play lengths.
-- **Use it for charts but never the model.** Rejected: the same section of the terms bans deriving listening metrics from Spotify Content, so this removes little of the risk.
+- **Use it for Top Lists but never the model.** Rejected: the same section of the terms bans deriving listening metrics from Spotify Content, so this removes little of the risk.

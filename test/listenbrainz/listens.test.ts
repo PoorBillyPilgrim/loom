@@ -49,6 +49,29 @@ function listensAnswer(respond: () => Response) {
 const status = (code: number) => () =>
   HttpResponse.json({ code, error: "error" }, { status: code });
 
+/** Under Pressure from the recorded page, with its mapping's artists replaced. undefined leaves the key out */
+function answerUnderPressure(artists: unknown) {
+  const listen = page.payload.listens[1];
+  const { mbid_mapping: mapping } = listen.track_metadata;
+  listensAnswer(() =>
+    HttpResponse.json({
+      payload: {
+        ...page.payload,
+        count: 1,
+        listens: [
+          {
+            ...listen,
+            track_metadata: {
+              ...listen.track_metadata,
+              mbid_mapping: { ...mapping, artists },
+            },
+          },
+        ],
+      },
+    }),
+  );
+}
+
 beforeEach(() => {
   sent = [];
   pacer = createPacer(instantClock);
@@ -93,6 +116,7 @@ describe("listensPage", () => {
         albumName: "Low Tide Hymns",
         musicService: null,
         artistMbids: null,
+        artistNames: null,
         recordingMbid: null,
         releaseGroupMbid: null,
       },
@@ -104,6 +128,7 @@ describe("listensPage", () => {
         albumName: "Hot Space",
         musicService: "spotify.com",
         artistMbids: [QUEEN, DAVID_BOWIE],
+        artistNames: ["Queen", "David Bowie"],
         recordingMbid: UNDER_PRESSURE,
         releaseGroupMbid: null,
       },
@@ -114,6 +139,7 @@ describe("listensPage", () => {
         albumName: "Two Hands",
         musicService: "bandcamp.com",
         artistMbids: [BIG_THIEF],
+        artistNames: ["Big Thief"],
         recordingMbid: NOT,
         releaseGroupMbid: TWO_HANDS_GROUP,
       },
@@ -157,6 +183,7 @@ describe("listensPage", () => {
                 mbid_mapping: {
                   recording_mbid: NOT,
                   artist_mbids: null,
+                  artists: null,
                   release_group_mbid: null,
                 },
               },
@@ -178,6 +205,7 @@ describe("listensPage", () => {
         albumName: null,
         musicService: null,
         artistMbids: null,
+        artistNames: null,
         recordingMbid: NOT,
         releaseGroupMbid: null,
       },
@@ -188,11 +216,65 @@ describe("listensPage", () => {
         albumName: "Low Tide Hymns",
         musicService: null,
         artistMbids: null,
+        artistNames: null,
         recordingMbid: null,
         releaseGroupMbid: null,
       },
     ]);
   });
+
+  it("matches each Artist's name to their MBID, not their place in the list", async () => {
+    answerUnderPressure([
+      { artist_credit_name: "David Bowie", artist_mbid: DAVID_BOWIE },
+      { artist_credit_name: "Queen", artist_mbid: QUEEN },
+    ]);
+
+    const [listen] = await listensPage(ALICE, MIN_TS, pacer);
+
+    expect(listen).toMatchObject({
+      artistMbids: [QUEEN, DAVID_BOWIE],
+      artistNames: ["Queen", "David Bowie"],
+    });
+  });
+
+  it("leaves names out when ListenBrainz sends no artists", async () => {
+    answerUnderPressure(undefined);
+
+    const [listen] = await listensPage(ALICE, MIN_TS, pacer);
+
+    expect(listen).toMatchObject({
+      artistMbids: [QUEEN, DAVID_BOWIE],
+      artistNames: null,
+    });
+  });
+
+  // A partial list would put names against the wrong MBIDs
+  it("leaves names out when a credited Artist has none", async () => {
+    answerUnderPressure([{ artist_credit_name: "Queen", artist_mbid: QUEEN }]);
+
+    const [listen] = await listensPage(ALICE, MIN_TS, pacer);
+
+    expect(listen).toMatchObject({
+      artistMbids: [QUEEN, DAVID_BOWIE],
+      artistNames: null,
+    });
+  });
+
+  // Rejecting the page would fail every later fetch from the same min_ts, and names are only nice to have
+  it.each([
+    ["an Artist without a name", [{ artist_mbid: QUEEN }]],
+    ["a name that isn't text", [{ artist_mbid: QUEEN, artist_credit_name: 7 }]],
+    ["artists that aren't a list", "Queen"],
+  ])(
+    "reads the listen without names when ListenBrainz sends %s",
+    async (_, artists) => {
+      answerUnderPressure(artists);
+
+      await expect(listensPage(ALICE, MIN_TS, pacer)).resolves.toMatchObject([
+        { artistMbids: [QUEEN, DAVID_BOWIE], artistNames: null },
+      ]);
+    },
+  );
 
   it("answers no listens with an empty page", async () => {
     listensAnswer(() =>
