@@ -210,9 +210,37 @@ describe("recordingDetails", () => {
     ]);
   });
 
+  // Listens carry each Artist's name as credited, so Streaming History should too
+  it("names each Artist as the credit spells them", async () => {
+    const underPressure = recording[UNDER_PRESSURE];
+    recordingAnswers(() =>
+      HttpResponse.json({
+        [UNDER_PRESSURE]: {
+          ...underPressure,
+          artist: { ...underPressure.artist, name: "Queen & Bowie" },
+        },
+      }),
+    );
+
+    const details = await recordingDetails([UNDER_PRESSURE], pacer);
+
+    expect(details.get(UNDER_PRESSURE)?.artists).toEqual([
+      { mbid: QUEEN, name: "Queen" },
+      { mbid: DAVID_BOWIE, name: "Bowie" },
+    ]);
+  });
+
   // Names are only nice to have, so a changed answer mustn't fail matching
   it.each([
     ["no artist", undefined],
+    [
+      "no whole credit",
+      { artists: [{ artist_mbid: QUEEN, name: "Queen", join_phrase: "" }] },
+    ],
+    [
+      "an Artist without a join phrase",
+      { name: "Queen", artists: [{ artist_mbid: QUEEN, name: "Queen" }] },
+    ],
     ["artists that aren't a list", { name: "Queen", artists: "Queen" }],
     ["an Artist without a name", { artists: [{ artist_mbid: QUEEN }] }],
   ])("gives no Artists to a recording answered with %s", async (_, artist) => {

@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import type { NamedArtist } from "@/listenbrainz/artist-names";
+import { type NamedArtist, splitCredit } from "@/listenbrainz/artist-names";
 import { listenBrainzPaced, type Pacer } from "@/listenbrainz/client";
 
 export type NamePair = { artistName: string; trackName: string };
@@ -27,8 +27,28 @@ type RecordingMetadata = Record<
 
 // Checked apart from the rest, so a changed answer costs only the names
 const artistCredit = type({
-  artists: type({ artist_mbid: "string", name: "string" }).array(),
+  // The whole credit, e.g. "Queen & David Bowie"
+  name: "string",
+  artists: type({
+    artist_mbid: "string",
+    name: "string",
+    join_phrase: "string",
+  }).array(),
 });
+
+function creditedArtists(credit: typeof artistCredit.infer): NamedArtist[] {
+  const names = splitCredit(
+    credit.name,
+    credit.artists.map(artist => ({
+      name: artist.name,
+      joinPhrase: artist.join_phrase,
+    })),
+  );
+  return credit.artists.map((artist, i) => ({
+    mbid: artist.artist_mbid,
+    name: names[i],
+  }));
+}
 
 export type RecordingDetails = {
   releaseGroupMbid: string | null;
@@ -110,13 +130,7 @@ export async function recordingDetails(
       const credit = artistCredit(artist);
       details.set(recordingMbid, {
         releaseGroupMbid: release?.release_group_mbid ?? null,
-        artists:
-          credit instanceof type.errors
-            ? []
-            : credit.artists.map(({ artist_mbid, name }) => ({
-                mbid: artist_mbid,
-                name,
-              })),
+        artists: credit instanceof type.errors ? [] : creditedArtists(credit),
       });
     }
   }
