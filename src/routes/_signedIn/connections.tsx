@@ -24,7 +24,6 @@ import {
   connectionsQuery,
 } from "@/queries/connections";
 import { type Connections, saveListenBrainzToken } from "@/server/connections";
-import { LogoutButton } from "@/ui/LogoutButton";
 
 // ListenBrainz has no OAuth for other apps, so Listeners copy their user token from here
 const LISTENBRAINZ_SETTINGS_URL = "https://listenbrainz.org/settings/";
@@ -78,10 +77,7 @@ function ConnectionsPage() {
   return (
     <Container size="sm" py="xl">
       <Stack gap="md">
-        <Group justify="space-between">
-          <Title order={1}>Connections</Title>
-          <LogoutButton />
-        </Group>
+        <Title order={1}>Connections</Title>
         {result.ok ? (
           <ListenBrainzSection connection={result.value.listenBrainz} />
         ) : (

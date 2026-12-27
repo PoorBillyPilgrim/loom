@@ -22,7 +22,6 @@ import type { ListeningSummary } from "@/core/listening";
 import { messageFor } from "@/core/messages";
 import { listeningSummaryQuery } from "@/queries/listening";
 import { formatDate, formatDateTime, pluralize } from "@/ui/format";
-import { LogoutButton } from "@/ui/LogoutButton";
 import { ListeningSearch } from "@/ui/range";
 import { RangeControls } from "@/ui/RangeControls";
 import { TopListsSection } from "@/ui/TopLists";
@@ -49,10 +48,7 @@ function ListeningPage() {
   return (
     <Container size="sm" py="xl">
       <Stack gap="md">
-        <Group justify="space-between">
-          <Title order={1}>Listening</Title>
-          <LogoutButton />
-        </Group>
+        <Title order={1}>Listening</Title>
         {result.ok ? (
           <ListensCard summary={result.value} />
         ) : (

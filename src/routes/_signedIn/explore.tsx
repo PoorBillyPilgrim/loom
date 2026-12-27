@@ -15,7 +15,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import {
@@ -33,7 +33,6 @@ import {
   hideTimeRangeWhileSearching,
   isSearching,
 } from "@/ui/explore-search";
-import { LogoutButton } from "@/ui/LogoutButton";
 
 const SPOTIFY_MESSAGES: Record<string, { color: string; text: string }> = {
   expired: { color: "yellow", text: "That link expired. Try again." },
@@ -145,18 +144,7 @@ function Explore() {
   return (
     <Container size="sm" py="xl">
       <Stack gap="md">
-        <Group justify="space-between">
-          <Title order={1}>Explore</Title>
-          <Group>
-            <Button component={Link} to="/conversation" variant="default">
-              Conversation
-            </Button>
-            <Button component={Link} to="/connections" variant="default">
-              Connections
-            </Button>
-            <LogoutButton />
-          </Group>
-        </Group>
+        <Title order={1}>Explore</Title>
         {message && <Alert color={message.color}>{message.text}</Alert>}
         {result.ok ? (
           <>

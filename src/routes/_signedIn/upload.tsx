@@ -38,7 +38,6 @@ import { matchProgressQuery } from "@/queries/match";
 import { runMatchStep } from "@/server/match";
 import { uploadStreamingHistory } from "@/server/upload";
 import { formatDate, pluralize } from "@/ui/format";
-import { LogoutButton } from "@/ui/LogoutButton";
 import {
   createMatchRunner,
   startMatchingAfterUpload,
@@ -99,10 +98,7 @@ function UploadPage() {
   return (
     <Container size="sm" py="xl">
       <Stack gap="md">
-        <Group justify="space-between">
-          <Title order={1}>Upload</Title>
-          <LogoutButton />
-        </Group>
+        <Title order={1}>Upload</Title>
         <StreamingHistorySection />
       </Stack>
     </Container>
