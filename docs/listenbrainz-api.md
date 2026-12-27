@@ -32,30 +32,6 @@ Since December 2026, ListenBrainz sometimes answers an API request with a **200*
 
 Loom treats any 200 response that isn't JSON (by `Content-Type`) as ListenBrainz not responding, with the same message as a 5xx. It doesn't try to pass the check.
 
-## Stats
-
-`ask()`'s tools read a Listener's top Artists, Albums and Tracks from ListenBrainz's precomputed stats. See `src/listenbrainz/stats.ts`. Checked live on 2026-11-30:
-
-- `GET /1/stats/user/{user_name}/artists`, `/release-groups` (Loom's Albums) and `/recordings` (Loom's Tracks). Loom sends `range` and `count=25`. `offset` exists but Loom doesn't use it.
-- They're public, so no token is needed. Loom sends the Listener's token anyway.
-- `range` is one of `this_week`, `this_month`, `this_year`, `week`, `month`, `quarter`, `year`, `half_yearly`, `all_time` (the default). ListenBrainz works out the dates itself: the `this_` ranges are the period so far, and the others are the last complete one. Any other value is a 400 `{"code":400,"error":"Invalid range: nope"}`.
-- **204 with an empty body** means ListenBrainz hasn't computed that range's stats yet. It isn't an error. Loom tells the model "ListenBrainz hasn't computed stats for this range yet. Recent or imported Listens can take a while to show up in stats."
-- **Stats lag behind Listens.** On 2026-12-03, an account with imported Listens had stats only for `week` and `month`, last updated that day. The other seven ranges, `all_time` included, were 204. Tyler has seen imported Listens take up to two weeks to show up in stats, though Listen counts appear right away. Not documented by ListenBrainz.
-- 404 means the user doesn't exist, e.g. the linked account was deleted or renamed. Loom ends the Conversation with "Loom can't find your ListenBrainz account. Link it again on the Connections page."
-
-The body is `{ "payload": { … } }`, with `count`, `offset`, `range`, `from_ts`, `to_ts`, `last_updated`, `user_id` and a total, e.g. `total_artist_count`, plus one list:
-
-| Endpoint         | List             | Name                 | MBID                           | Also                                                                                                                               |
-| ---------------- | ---------------- | -------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `artists`        | `artists`        | `artist_name`        | `artist_mbid`, optional        |                                                                                                                                    |
-| `release-groups` | `release_groups` | `release_group_name` | `release_group_mbid`, optional | `artist_name`, `artist_mbids`, `artists`, `caa_id`, `caa_release_mbid`                                                             |
-| `recordings`     | `recordings`     | `track_name`         | `recording_mbid`, optional     | `artist_name`, `artist_mbids` (may be `[]`), `artists`, `release_name`, `release_mbid` (may be `""`), `caa_id`, `caa_release_mbid` |
-
-Every row has `listen_count`.
-
-- **Artist rows have a single `artist_mbid`**, not the `artist_mbids` list that Albums and Tracks carry.
-- Any MBID can be missing when ListenBrainz couldn't match the listen. Loom sends `null` then.
-
 ## Listens
 
 Loom fetches a Listener's new listens, and runs each Catch-up (ADR 0012), with `GET /1/user/{user_name}/listens`. ListenBrainz's docs say: "To retrieve a user's entire listening history, use the export API. Do not scrape or paginate through the user's entire history using the listens endpoint. Use that endpoint for recent listens, bounded queries, and incremental updates after importing an export." They also ask for no more than one call per second. Read from ListenBrainz's server source on 2026-12-22 (metabrainz/listenbrainz-server `48bfcd62`), and the response's shape checked live the same day:

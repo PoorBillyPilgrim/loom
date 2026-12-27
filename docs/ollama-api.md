@@ -1,6 +1,6 @@
 # Ollama API
 
-How Ollama's API behaves where Loom depends on it. `ask()` sends a Listener's Conversation to a local model in Ollama, and the model calls Loom's ListenBrainz stats tools. See `src/ollama/client.ts` and `src/core/ask.ts`.
+How Ollama's API behaves where Loom depends on it. `ask()` sends a Listener's Conversation to a local model in Ollama, and the model calls Loom's Top List tools. See `src/ollama/client.ts` and `src/core/ask.ts`.
 
 Written from Ollama's docs on 2026-11-30, before Loom had a real recording. Check it against real replies once they're recorded.
 
@@ -120,7 +120,7 @@ npm run ask -- --record one-tool-call --question "Who did I listen to most this 
 
 - Replies go to `recordings/<scenario>/<n>.json`, which is gitignored. They hold real listening data, and the repo is public.
 - `--record` needs `--question`, and empties the scenario's folder first.
-- Only Ollama's replies are saved, never the requests. The ListenBrainz stats fixtures stay hand-made, since tests rely on their edge cases.
+- Only Ollama's replies are saved, never the requests. The tools' rows come from Listens each test stores, never from a recording.
 
 Copy a reply into `test/fixtures/ollama/` only after reading it. Keep its shape, counts and answer text, and change only what you'd rather not publish and the tool calls the tests expect:
 

@@ -91,6 +91,10 @@ export function rangeLabel(range: Range): string {
   return CHOICES[range].label;
 }
 
+// Listens without an album name still count for Artists and Tracks
+export const NO_ALBUM_NAMES_MESSAGE =
+  "None of these Listens have an album name.";
+
 export function noListensMessage(range: Range): string {
   if (range === "all_time") return "No Listens yet.";
   return anchorOf(range) === "this"

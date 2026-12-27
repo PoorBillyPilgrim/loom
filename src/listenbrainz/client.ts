@@ -84,7 +84,7 @@ async function readJson<T>(
   return response.json<T>();
 }
 
-/** The JSON body, or null for 204 No Content, e.g. stats ListenBrainz hasn't computed yet */
+/** The JSON body, or null for 204 No Content */
 export async function listenBrainzGet<T>(
   path: string,
   token: string,

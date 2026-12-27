@@ -1,7 +1,7 @@
 import {
   runToolCall,
-  type StatRow,
   type ToolCall,
+  type ToolRow,
   TOOL_DEFINITIONS,
 } from "@/core/ask-tools";
 import { listenBrainzCredentials } from "@/core/connections";
@@ -11,7 +11,7 @@ import { LoomError } from "@/core/errors";
 import { COULDNT_ANSWER, MESSAGES, messageFor } from "@/core/messages";
 import { chat, type OllamaMessage, type Usage } from "@/ollama/client";
 
-export type { ConversationMessage, StatRow, ToolCall };
+export type { ConversationMessage, ToolCall, ToolRow };
 
 export type AskResult = {
   answer: string;
@@ -24,7 +24,7 @@ const MAX_ROUNDS = 5;
 // The model gets one chance to fix an unknown tool or invalid arguments
 const MAX_FAILED_CALLS = 1;
 
-/** Answers the Listener's Conversation from their ListenBrainz stats, with a local model in Ollama */
+/** Answers the Listener's Conversation from their Top Lists, with a local model in Ollama */
 export async function ask(
   ctx: LoomContext,
   messages: ConversationMessage[],
@@ -39,8 +39,8 @@ export async function ask(
     usage: { requests: 0, promptTokens: 0, outputTokens: 0, outputSeconds: 0 },
   };
 
-  const credentials = await listenBrainzCredentials(ctx);
-  if (!credentials) {
+  // Loom fetches the Listener's Listens through ListenBrainz
+  if (!(await listenBrainzCredentials(ctx))) {
     return { ...result, answer: MESSAGES.listenbrainz_not_connected };
   }
 
@@ -73,7 +73,7 @@ export async function ask(
 
       conversation.push(message);
       for (const call of message.tool_calls) {
-        const { toolCall, content } = await runToolCall(credentials, call);
+        const { toolCall, content } = await runToolCall(ctx, timeZone, call);
         result.toolCalls.push(toolCall);
         if (
           toolCall.problem === "unknown_tool" ||
@@ -105,7 +105,7 @@ function systemPrompt(now: Date, timeZone: string) {
   return [
     "You are Loom. You answer a Listener's questions about their own listening.",
     `Today is ${weekday} ${date}. The Listener's time zone is ${timeZone}.`,
-    "Answer only from what your tools return. Each tool takes one of ListenBrainz's named ranges, which ListenBrainz computes itself.",
-    "If a tool says ListenBrainz hasn't computed stats yet, say so, and that recent or imported Listens can take a while to show up.",
+    "Answer only from what your tools return. Each tool takes one of the Listening page's Ranges, counted in the Listener's time zone.",
+    "If a tool says there are no Listens in a Range, say so.",
   ].join("\n");
 }

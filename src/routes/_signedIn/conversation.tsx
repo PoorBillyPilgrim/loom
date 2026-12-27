@@ -13,7 +13,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import type { StatRow } from "@/core/ask";
+import type { ToolRow } from "@/core/ask";
 import type { ConversationMessage } from "@/core/conversation-message";
 import { COULDNT_ANSWER } from "@/core/messages";
 import { type Answer, askLoom } from "@/server/conversation";
@@ -136,7 +136,7 @@ function ToolCalls({ toolCalls }: { toolCalls: Answer["toolCalls"] }) {
     <Accordion multiple variant="contained">
       {toolCalls.map((call, index) => (
         <Accordion.Item key={index} value={String(index)}>
-          {/* A call with no rows, e.g. no stats yet, has nothing to expand */}
+          {/* A call with no rows, e.g. no Listens in the Range, has nothing to expand */}
           <Accordion.Control disabled={call.rows.length === 0}>
             {call.label}
           </Accordion.Control>
@@ -151,9 +151,9 @@ function ToolCalls({ toolCalls }: { toolCalls: Answer["toolCalls"] }) {
   );
 }
 
-function Rows({ rows }: { rows: StatRow[] }) {
+function Rows({ rows }: { rows: ToolRow[] }) {
   // Albums and Tracks have an Artist, Artists don't
-  const withArtist = rows.some(row => "artistName" in row);
+  const withArtist = rows.some(row => row.artist !== undefined);
 
   return (
     <Table striped tabularNums>
@@ -168,10 +168,8 @@ function Rows({ rows }: { rows: StatRow[] }) {
         {rows.map((row, index) => (
           <Table.Tr key={index}>
             <Table.Td>{row.name}</Table.Td>
-            {withArtist && (
-              <Table.Td>{"artistName" in row ? row.artistName : ""}</Table.Td>
-            )}
-            <Table.Td ta="right">{row.listenCount}</Table.Td>
+            {withArtist && <Table.Td>{row.artist ?? ""}</Table.Td>}
+            <Table.Td ta="right">{row.listens}</Table.Td>
           </Table.Tr>
         ))}
       </Table.Tbody>

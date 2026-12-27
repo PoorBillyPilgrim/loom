@@ -135,8 +135,8 @@ function print(
       `  ${call.name} ${JSON.stringify(call.arguments)}: ${call.rows.length} rows${problem}`,
     );
     for (const row of call.rows) {
-      const artist = "artistName" in row ? ` by ${row.artistName}` : "";
-      console.log(`    ${row.listenCount}  ${row.name}${artist}`);
+      const artist = row.artist ? ` by ${row.artist}` : "";
+      console.log(`    ${row.listens}  ${row.name}${artist}`);
     }
   }
   console.log(`\n${result.answer}\n`);

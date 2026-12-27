@@ -9,6 +9,7 @@ export type TopRow = {
   name: string;
   artist: string | null;
   listens: number;
+  mbid: string | null;
 };
 
 export type TopLists = {
@@ -132,13 +133,14 @@ function toRow(key: string, tallies: Tally[]) {
     key,
     name: shown.name ?? shown.fallbackName,
     artist: shown.artist,
+    mbid: tallies.find(tally => tally.mbid)?.mbid ?? null,
     listens: tallies.reduce((sum, tally) => sum + tally.listens, 0),
     lastAt: latest(tallies).lastAt,
   };
 }
 
 /** Groups by MBID, then by tidied name, joining a name-only group to the one MBID group with its name */
-function rank(tallies: Tally[]): TopRow[] {
+function rank(tallies: Tally[], count: number): TopRow[] {
   const byMbid = new Map<string, Tally[]>();
   const byName = new Map<string, Tally[]>();
   for (const tally of tallies) {
@@ -172,37 +174,48 @@ function rank(tallies: Tally[]): TopRow[] {
         compare(a.name, b.name) ||
         compare(a.key, b.key),
     )
-    .slice(0, ROWS)
+    .slice(0, count)
     .map(({ lastAt: _, ...row }) => row);
 }
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** The Listener's top 10 Artists, Albums and Tracks over a Range (ADR 0007) */
+const LISTS = {
+  artists: { sql: ARTISTS, tally: artistTally },
+  albums: { sql: ALBUMS, tally: namedTally },
+  tracks: { sql: TRACKS, tally: namedTally },
+} satisfies Record<keyof TopLists, unknown>;
+
+/** The Listener's top Artists, Albums or Tracks over a Range, up to count (ADR 0007) */
+export async function topList(
+  ctx: LoomContext,
+  list: keyof TopLists,
+  range: Range,
+  timeZone: TimeZone,
+  count: number,
+): Promise<TopRow[]> {
+  const bounds = rangeBounds(range, timeZone, ctx.now);
+  const { sql, tally } = LISTS[list];
+  const { results } = await ctx.env.DB.prepare(sql)
+    .bind(
+      ctx.listenerId,
+      bounds?.start.getTime() ?? null,
+      bounds?.end.getTime() ?? null,
+    )
+    .all<ArtistRow & NamedRow>();
+  return rank(results.map(tally), count);
+}
+
+/** The Listener's top 10 Artists, Albums and Tracks, as the Listening page shows them */
 export async function topLists(
   ctx: LoomContext,
   range: Range,
   timeZone: TimeZone,
 ): Promise<TopLists> {
-  const bounds = rangeBounds(range, timeZone, ctx.now);
-  const params = [
-    ctx.listenerId,
-    bounds?.start.getTime() ?? null,
-    bounds?.end.getTime() ?? null,
-  ];
-  const query = <T>(sql: string) =>
-    ctx.env.DB.prepare(sql)
-      .bind(...params)
-      .all<T>();
   const [artists, albums, tracks] = await Promise.all([
-    query<ArtistRow>(ARTISTS),
-    query<NamedRow>(ALBUMS),
-    query<NamedRow>(TRACKS),
+    topList(ctx, "artists", range, timeZone, ROWS),
+    topList(ctx, "albums", range, timeZone, ROWS),
+    topList(ctx, "tracks", range, timeZone, ROWS),
   ]);
-
-  return {
-    artists: rank(artists.results.map(artistTally)),
-    albums: rank(albums.results.map(namedTally)),
-    tracks: rank(tracks.results.map(namedTally)),
-  };
+  return { artists, albums, tracks };
 }

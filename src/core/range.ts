@@ -1,9 +1,18 @@
 import { type } from "arktype";
 import type { TimeZone } from "@/core/time-zone";
 
-export const Range = type(
-  "'this_week' | 'last_7_days' | 'this_month' | 'last_30_days' | 'this_year' | 'last_365_days' | 'all_time'",
-);
+// In the order the Listening page offers them
+export const RANGES = [
+  "this_week",
+  "last_7_days",
+  "this_month",
+  "last_30_days",
+  "this_year",
+  "last_365_days",
+  "all_time",
+] as const;
+
+export const Range = type.enumerated(...RANGES);
 export type Range = typeof Range.infer;
 
 // A calendar date in the Listener's time zone, month 1-12
