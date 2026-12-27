@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  anchorOf,
   ListeningSearch,
   noListensMessage,
   rangeLabel,
   rangeOf,
   rangePhrase,
-  sideOf,
   spanOf,
 } from "@/ui/range";
 
@@ -17,27 +17,27 @@ describe("the two Range controls", () => {
     ["last_30_days", "month", "last"],
     ["this_year", "year", "this"],
     ["last_365_days", "year", "last"],
-  ] as const)("shows %s as %s and %s", (range, span, side) => {
+  ] as const)("shows %s as %s and %s", (range, span, anchor) => {
     expect(spanOf(range)).toBe(span);
-    expect(sideOf(range)).toBe(side);
-    expect(rangeOf(span, side)).toBe(range);
+    expect(anchorOf(range)).toBe(anchor);
+    expect(rangeOf(span, anchor)).toBe(range);
   });
 
   // The second control is greyed out on the Month pair, at Last 30 days
   it("shows all time as its own span, with the second control on Last", () => {
     expect(spanOf("all_time")).toBe("all_time");
-    expect(sideOf("all_time")).toBe("last");
+    expect(anchorOf("all_time")).toBe("last");
     expect(rangeOf("all_time", "this")).toBe("all_time");
     expect(rangeOf("all_time", "last")).toBe("all_time");
   });
 
-  it("keeps the side when the span changes", () => {
-    expect(rangeOf("year", sideOf("this_week"))).toBe("this_year");
-    expect(rangeOf("week", sideOf("last_30_days"))).toBe("last_7_days");
+  it("keeps the anchor when the span changes", () => {
+    expect(rangeOf("year", anchorOf("this_week"))).toBe("this_year");
+    expect(rangeOf("week", anchorOf("last_30_days"))).toBe("last_7_days");
   });
 
   it("picks Last when leaving all time", () => {
-    expect(rangeOf("month", sideOf("all_time"))).toBe("last_30_days");
+    expect(rangeOf("month", anchorOf("all_time"))).toBe("last_30_days");
   });
 });
 

@@ -20,13 +20,13 @@ export type TopLists = {
 const ROWS = 10;
 
 /** Listens of one MBID, or of one name without an MBID, under the names they carry */
-type Variant = {
+type Tally = {
   mbid: string | null;
   // null for an Artist on a shared credit without stored names
   name: string | null;
   // The combined credit, e.g. "Queen & David Bowie"
   fallbackName: string;
-  // Tidied names this Variant gives its group, for joining name-only groups
+  // Tidied names this Tally gives its group, for joining name-only groups
   keys: string[];
   artist: string | null;
   listens: number;
@@ -37,7 +37,7 @@ type ArtistRow = {
   mbid: string | null;
   stored_name: string | null;
   credit: string;
-  sole: number;
+  single_artist: number;
   listens: number;
   last_at: number;
 };
@@ -64,7 +64,7 @@ const ARTISTS = `
       THEN json_extract(p.artist_names, '$[' || j.key || ']')
     END AS stored_name,
     p.artist_name AS credit,
-    json_array_length(p.artist_mbids) = 1 AS sole,
+    json_array_length(p.artist_mbids) = 1 AS single_artist,
     count(*) AS listens,
     max(p.listened_at) AS last_at
   FROM plays p, json_each(p.artist_mbids) j
@@ -94,9 +94,9 @@ const TRACKS = `
   WHERE ${IN_RANGE}
   GROUP BY 1, 2, 3`;
 
-function artistVariant(row: ArtistRow): Variant {
+function artistTally(row: ArtistRow): Tally {
   const name = row.mbid
-    ? (row.stored_name ?? (row.sole ? row.credit : null))
+    ? (row.stored_name ?? (row.single_artist ? row.credit : null))
     : row.credit;
   return {
     mbid: row.mbid,
@@ -110,7 +110,7 @@ function artistVariant(row: ArtistRow): Variant {
 }
 
 // Albums and Tracks are told apart by artist too, e.g. two "Greatest Hits"
-function namedVariant(row: NamedRow): Variant {
+function namedTally(row: NamedRow): Tally {
   return {
     mbid: row.mbid,
     name: row.name,
@@ -122,41 +122,41 @@ function namedVariant(row: NamedRow): Variant {
   };
 }
 
-const latest = (variants: Variant[]) =>
-  variants.reduce((a, b) => (b.lastAt > a.lastAt ? b : a));
+const latest = (tallies: Tally[]) =>
+  tallies.reduce((a, b) => (b.lastAt > a.lastAt ? b : a));
 
-function toRow(key: string, variants: Variant[]) {
-  const named = variants.filter(variant => variant.name !== null);
-  const shown = latest(named.length > 0 ? named : variants);
+function toRow(key: string, tallies: Tally[]) {
+  const named = tallies.filter(tally => tally.name !== null);
+  const shown = latest(named.length > 0 ? named : tallies);
   return {
     key,
     name: shown.name ?? shown.fallbackName,
     artist: shown.artist,
-    listens: variants.reduce((sum, variant) => sum + variant.listens, 0),
-    lastAt: latest(variants).lastAt,
+    listens: tallies.reduce((sum, tally) => sum + tally.listens, 0),
+    lastAt: latest(tallies).lastAt,
   };
 }
 
 /** Groups by MBID, then by tidied name, joining a name-only group to the one MBID group with its name */
-function rank(variants: Variant[]): TopRow[] {
-  const byMbid = new Map<string, Variant[]>();
-  const byName = new Map<string, Variant[]>();
-  for (const variant of variants) {
-    const [groups, key] = variant.mbid
-      ? [byMbid, variant.mbid]
-      : [byName, variant.keys[0]];
-    groups.set(key, [...(groups.get(key) ?? []), variant]);
+function rank(tallies: Tally[]): TopRow[] {
+  const byMbid = new Map<string, Tally[]>();
+  const byName = new Map<string, Tally[]>();
+  for (const tally of tallies) {
+    const [groups, key] = tally.mbid
+      ? [byMbid, tally.mbid]
+      : [byName, tally.keys[0]];
+    groups.set(key, [...(groups.get(key) ?? []), tally]);
   }
 
   // Which MBID groups carry each tidied name, e.g. two bands called Nirvana
   const mbidsWithName = new Map<string, Set<string>>();
   for (const [mbid, group] of byMbid) {
-    for (const key of group.flatMap(variant => variant.keys)) {
+    for (const key of group.flatMap(tally => tally.keys)) {
       mbidsWithName.set(key, (mbidsWithName.get(key) ?? new Set()).add(mbid));
     }
   }
 
-  const nameOnly: [string, Variant[]][] = [];
+  const nameOnly: [string, Tally[]][] = [];
   for (const [name, group] of byName) {
     const mbids = [...(mbidsWithName.get(name) ?? [])];
     if (mbids.length === 1) byMbid.get(mbids[0])?.push(...group);
@@ -201,8 +201,8 @@ export async function topLists(
   ]);
 
   return {
-    artists: rank(artists.results.map(artistVariant)),
-    albums: rank(albums.results.map(namedVariant)),
-    tracks: rank(tracks.results.map(namedVariant)),
+    artists: rank(artists.results.map(artistTally)),
+    albums: rank(albums.results.map(namedTally)),
+    tracks: rank(tracks.results.map(namedTally)),
   };
 }

@@ -2,52 +2,52 @@ import { type } from "arktype";
 import { Range } from "@/core/range";
 
 export type Span = "week" | "month" | "year" | "all_time";
-export type Side = "this" | "last";
+export type Anchor = "this" | "last";
 
 // all_time sits on Last, where the greyed-out second control rests
 const CHOICES: Record<
   Range,
-  { span: Span; side: Side; label: string; phrase: string }
+  { span: Span; anchor: Anchor; label: string; phrase: string }
 > = {
   this_week: {
     span: "week",
-    side: "this",
+    anchor: "this",
     label: "This week",
     phrase: "this week so far",
   },
   last_7_days: {
     span: "week",
-    side: "last",
+    anchor: "last",
     label: "Last 7 days",
     phrase: "last 7 days",
   },
   this_month: {
     span: "month",
-    side: "this",
+    anchor: "this",
     label: "This month",
     phrase: "this month so far",
   },
   last_30_days: {
     span: "month",
-    side: "last",
+    anchor: "last",
     label: "Last 30 days",
     phrase: "last 30 days",
   },
   this_year: {
     span: "year",
-    side: "this",
+    anchor: "this",
     label: "This year",
     phrase: "this year so far",
   },
   last_365_days: {
     span: "year",
-    side: "last",
+    anchor: "last",
     label: "Last 365 days",
     phrase: "last 365 days",
   },
   all_time: {
     span: "all_time",
-    side: "last",
+    anchor: "last",
     label: "All time",
     phrase: "all time",
   },
@@ -59,15 +59,15 @@ export function spanOf(range: Range): Span {
   return CHOICES[range].span;
 }
 
-export function sideOf(range: Range): Side {
-  return CHOICES[range].side;
+export function anchorOf(range: Range): Anchor {
+  return CHOICES[range].anchor;
 }
 
-export function rangeOf(span: Span, side: Side): Range {
+export function rangeOf(span: Span, anchor: Anchor): Range {
   if (span === "all_time") return "all_time";
   return (
     RANGES.find(
-      range => CHOICES[range].span === span && CHOICES[range].side === side,
+      range => CHOICES[range].span === span && CHOICES[range].anchor === anchor,
     ) ?? "all_time"
   );
 }
@@ -93,7 +93,7 @@ export function rangeLabel(range: Range): string {
 
 export function noListensMessage(range: Range): string {
   if (range === "all_time") return "No Listens yet.";
-  return sideOf(range) === "this"
+  return anchorOf(range) === "this"
     ? `No Listens ${rangePhrase(range)}.`
     : `No Listens in the ${rangePhrase(range)}.`;
 }

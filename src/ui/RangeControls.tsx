@@ -1,6 +1,6 @@
 import { Group, SegmentedControl } from "@mantine/core";
 import type { Range } from "@/core/range";
-import { rangeLabel, rangeOf, sideOf, spanOf, type Span } from "@/ui/range";
+import { anchorOf, rangeLabel, rangeOf, spanOf, type Span } from "@/ui/range";
 
 const SPANS: { label: string; value: Span }[] = [
   { label: "Week", value: "week" },
@@ -17,7 +17,7 @@ export function RangeControls({
   onChange: (range: Range) => void;
 }) {
   const span = spanOf(range);
-  const side = sideOf(range);
+  const anchor = anchorOf(range);
   // All time greys out the Month pair
   const pair = span === "all_time" ? "month" : span;
 
@@ -27,7 +27,7 @@ export function RangeControls({
         aria-label="Span"
         data={SPANS}
         value={span}
-        onChange={next => onChange(rangeOf(next, side))}
+        onChange={next => onChange(rangeOf(next, anchor))}
       />
       <SegmentedControl
         aria-label="Range"
@@ -35,7 +35,7 @@ export function RangeControls({
           { label: rangeLabel(rangeOf(pair, "this")), value: "this" as const },
           { label: rangeLabel(rangeOf(pair, "last")), value: "last" as const },
         ]}
-        value={side}
+        value={anchor}
         disabled={span === "all_time"}
         onChange={next => onChange(rangeOf(span, next))}
       />
