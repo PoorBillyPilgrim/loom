@@ -146,13 +146,16 @@ function pendingPairs(ctx: LoomContext): Promise<NamePair[]> {
     .limit(PENDING_PAIRS_PER_BATCH);
 }
 
+// A lookup's [] means ListenBrainz couldn't name every Artist. Plays keep that as null
+const lookupNames = sql`nullif(${playLookups.artistNames}, '[]')`;
+
 /** Copies matched MBIDs and Artist names onto the Listener's Plays that don't have them yet */
 export function fillPlays(ctx: LoomContext) {
   return ctx.db
     .update(plays)
     .set({
       artistMbids: sql`${playLookups.artistMbids}`,
-      artistNames: sql`${playLookups.artistNames}`,
+      artistNames: lookupNames,
       recordingMbid: sql`${playLookups.recordingMbid}`,
       releaseGroupMbid: sql`${playLookups.releaseGroupMbid}`,
     })
@@ -162,7 +165,7 @@ export function fillPlays(ctx: LoomContext) {
         streamingHistoryOf(ctx),
         or(
           isNull(plays.recordingMbid),
-          and(isNull(plays.artistNames), isNotNull(playLookups.artistNames)),
+          and(isNull(plays.artistNames), isNotNull(lookupNames)),
         ),
         lookupOfPlay,
         eq(playLookups.status, "matched"),

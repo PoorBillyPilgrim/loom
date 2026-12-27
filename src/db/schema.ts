@@ -88,7 +88,7 @@ export const plays = sqliteTable(
     connCountry: text("conn_country"),
     // From MusicBrainz, when ListenBrainz matched the Play. Several artists when a track credits several
     artistMbids: text("artist_mbids", { mode: "json" }).$type<string[]>(),
-    // Same order as artistMbids, e.g. ["Queen", "David Bowie"]
+    // Same order as artistMbids, e.g. ["Queen", "David Bowie"]. Null unless every credited Artist is named
     artistNames: text("artist_names", { mode: "json" }).$type<string[]>(),
     recordingMbid: text("recording_mbid"),
     releaseGroupMbid: text("release_group_mbid"),

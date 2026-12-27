@@ -305,7 +305,7 @@ describe("matchStreamingHistory", () => {
         artist: "Queen & David Bowie",
         track: "Under Pressure",
       }),
-    ).toMatchObject([{ artistMbids: [QUEEN, DAVID_BOWIE], artistNames: [] }]);
+    ).toMatchObject([{ artistMbids: [QUEEN, DAVID_BOWIE], artistNames: null }]);
   });
 
   it("stores no names for a recording missing from ListenBrainz's answer", async () => {
@@ -317,6 +317,12 @@ describe("matchStreamingHistory", () => {
 
     expect(await step()).toMatchObject({ matched: 1, pending: 0 });
     expect(await lookupsOf("alice")).toMatchObject([{ artistNames: [] }]);
+    expect(
+      await playOf("alice", {
+        artist: "Queen & David Bowie",
+        track: "Under Pressure",
+      }),
+    ).toMatchObject([{ artistNames: null }]);
   });
 
   // A partial list would put names against the wrong MBIDs
