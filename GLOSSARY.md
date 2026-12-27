@@ -62,6 +62,10 @@ _Avoid_: Period, window, timeframe
 The first choice in picking a Range: week, month, year, or all time. Each Span but all time pairs a so-far Range with a last-N-days one, e.g. month is this month or the last 30 days.
 _Avoid_: Period, unit
 
+**Anchor**:
+The second choice in picking a Range: this, counting from the start of the week, month or year, or last, counting back 7, 30 or 365 days from today. All time has no Anchor to choose.
+_Avoid_: Side, rolling, calendar
+
 ## Conversations
 
 **Conversation**:
