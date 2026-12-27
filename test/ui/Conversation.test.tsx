@@ -1,6 +1,14 @@
 import { screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
 import type { Result } from "@/core/errors";
 import { type Answer, askLoom } from "@/server/conversation";
 import { ConversationPage } from "@/ui/Conversation";
@@ -235,5 +243,93 @@ describe("Conversation turns", () => {
       "You askedWho did I listen to most?",
       "Loom answeredLoom couldn't answer that.",
     ]);
+  });
+});
+
+describe("Conversation scrolling and focus", () => {
+  // happy-dom lays nothing out, so scrolling does nothing but can be watched
+  let scroll: MockInstance<Element["scrollIntoView"]>;
+
+  beforeEach(() => {
+    scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  });
+
+  afterEach(() => {
+    scroll.mockRestore();
+  });
+
+  /** The element last scrolled into view, and how */
+  const lastScroll = () => ({
+    text: (scroll.mock.contexts.at(-1) as Element | undefined)?.textContent,
+    options: scroll.mock.lastCall?.[0],
+  });
+
+  const askLoomInput = () => screen.getByRole("textbox", { name: "Ask Loom" });
+
+  // Clicking Send leaves focus on the button, away from Ask Loom
+  const askWithSend = async (question: string) => {
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: "Ask Loom" }),
+      question,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+  };
+
+  it("scrolls the new question into view when sent", async () => {
+    heldAnswer();
+    renderPage();
+
+    await ask("Who did I listen to most?");
+
+    expect(lastScroll()).toEqual({
+      text: "You askedWho did I listen to most?",
+      options: { block: "start" },
+    });
+  });
+
+  it("scrolls to the start of the answer when it arrives", async () => {
+    const answer = heldAnswer();
+    renderPage();
+
+    await ask("Who did I listen to most?");
+    answer.finish(answered({ text: "Big Thief." }));
+    await screen.findByText("Big Thief.");
+
+    await waitFor(() =>
+      expect(lastScroll()).toEqual({
+        text: "Loom answeredBig Thief.",
+        options: { block: "start" },
+      }),
+    );
+  });
+
+  it("returns focus to Ask Loom when the answer arrives", async () => {
+    const answer = heldAnswer();
+    renderPage();
+
+    await askWithSend("Who did I listen to most?");
+    answer.finish(answered({ text: "Big Thief." }));
+    await screen.findByText("Big Thief.");
+
+    await waitFor(() => expect(document.activeElement).toBe(askLoomInput()));
+  });
+
+  it("returns focus to Ask Loom when Loom can't answer", async () => {
+    const answer = heldAnswer();
+    renderPage();
+
+    await askWithSend("Who did I listen to most?");
+    answer.fail(new Error("offline"));
+    await screen.findByText("Loom couldn't answer that.");
+
+    await waitFor(() => expect(document.activeElement).toBe(askLoomInput()));
+  });
+
+  it("doesn't focus Ask Loom before the first question", async () => {
+    renderPage();
+
+    await screen.findByRole("textbox", { name: "Ask Loom" });
+
+    expect(document.activeElement).toBe(document.body);
   });
 });

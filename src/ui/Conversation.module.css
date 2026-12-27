@@ -1,0 +1,15 @@
+/* Stays at the bottom of the window, so turns scroll under it without showing through */
+.form {
+  position: sticky;
+  bottom: 0;
+  background: var(--mantine-color-body);
+  border-top: 1px solid var(--mantine-color-default-border);
+  padding-block: var(--mantine-spacing-md);
+}
+
+/* The top bar on narrow screens would cover a turn scrolled to the top */
+.turnPart {
+  scroll-margin-top: calc(
+    var(--app-shell-header-offset, 0px) + var(--mantine-spacing-md)
+  );
+}

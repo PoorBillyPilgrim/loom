@@ -13,12 +13,13 @@ import {
 } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ToolRow } from "@/core/ask";
 import type { ConversationMessage } from "@/core/conversation-message";
 import { COULDNT_ANSWER } from "@/core/messages";
 import { type Answer, askLoom } from "@/server/conversation";
 import { ThinkingDots } from "@/ui/ThinkingDots";
+import classes from "./Conversation.module.css";
 
 type Turn = { question: string; answer?: Answer };
 
@@ -37,6 +38,9 @@ export function ConversationPage() {
   // Kept in memory only. Reloading or leaving the page starts a new Conversation
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
+  const newestQuestion = useRef<HTMLDivElement>(null);
+  const newestAnswer = useRef<HTMLDivElement>(null);
+  const askInput = useRef<HTMLInputElement>(null);
 
   const answerLast = (answer: Answer) =>
     setTurns(current =>
@@ -61,8 +65,21 @@ export function ConversationPage() {
     onError: () => answerLast(NO_ANSWER),
   });
 
+  // Start of the newest answer, so a long one reads from its first line
+  useEffect(() => {
+    const newest = turns.at(-1);
+    if (!newest) return;
+    const turnPart = newest.answer ? newestAnswer : newestQuestion;
+    turnPart.current?.scrollIntoView({ block: "start" });
+  }, [turns]);
+
+  // Ask Loom is disabled while Loom thinks, which drops focus. Give it back for the follow-up
+  useEffect(() => {
+    if (!send.isPending && turns.length > 0) askInput.current?.focus();
+  }, [send.isPending, turns.length]);
+
   return (
-    <Container size="sm" py="xl">
+    <Container size="sm" pt="xl" pb={0}>
       <Stack gap="lg">
         <Title order={1}>Conversation</Title>
         {turns.length === 0 && (
@@ -71,42 +88,52 @@ export function ConversationPage() {
             month?”
           </Text>
         )}
-        {turns.map((turn, index) => (
-          <Stack key={index} gap="xs">
-            <Paper
-              bg="var(--mantine-primary-color-light)"
-              radius="lg"
-              px="md"
-              py="xs"
-              maw="80%"
-              style={{ alignSelf: "flex-end", overflowWrap: "anywhere" }}
-            >
-              <VisuallyHidden>You asked</VisuallyHidden>
-              <Text style={{ whiteSpace: "pre-wrap" }}>{turn.question}</Text>
-            </Paper>
-            {turn.answer ? (
-              <Stack gap="xs">
-                <VisuallyHidden>Loom answered</VisuallyHidden>
-                {turn.answer.notice && (
-                  <Text size="sm" c="dimmed">
-                    {turn.answer.notice}
+        {turns.map((turn, index) => {
+          const newest = index === turns.length - 1;
+          return (
+            <Stack key={index} gap="xs">
+              <Paper
+                ref={newest ? newestQuestion : undefined}
+                className={classes.turnPart}
+                bg="var(--mantine-primary-color-light)"
+                radius="lg"
+                px="md"
+                py="xs"
+                maw="80%"
+                style={{ alignSelf: "flex-end", overflowWrap: "anywhere" }}
+              >
+                <VisuallyHidden>You asked</VisuallyHidden>
+                <Text style={{ whiteSpace: "pre-wrap" }}>{turn.question}</Text>
+              </Paper>
+              {turn.answer ? (
+                <Stack
+                  ref={newest ? newestAnswer : undefined}
+                  className={classes.turnPart}
+                  gap="xs"
+                >
+                  <VisuallyHidden>Loom answered</VisuallyHidden>
+                  {turn.answer.notice && (
+                    <Text size="sm" c="dimmed">
+                      {turn.answer.notice}
+                    </Text>
+                  )}
+                  <Text style={{ whiteSpace: "pre-wrap" }}>
+                    {turn.answer.text}
                   </Text>
-                )}
-                <Text style={{ whiteSpace: "pre-wrap" }}>
-                  {turn.answer.text}
-                </Text>
-                <ToolCalls toolCalls={turn.answer.toolCalls} />
-              </Stack>
-            ) : (
-              <ThinkingDots />
-            )}
-          </Stack>
-        ))}
+                  <ToolCalls toolCalls={turn.answer.toolCalls} />
+                </Stack>
+              ) : (
+                <ThinkingDots />
+              )}
+            </Stack>
+          );
+        })}
         {/* Always on the page, since screen readers skip a status that arrives already filled */}
         <VisuallyHidden role="status">
           {send.isPending ? "Thinking…" : ""}
         </VisuallyHidden>
         <form
+          className={classes.form}
           onSubmit={event => {
             event.preventDefault();
             const asked = question.trim();
@@ -119,6 +146,7 @@ export function ConversationPage() {
         >
           <Group align="flex-end">
             <TextInput
+              ref={askInput}
               label="Ask Loom"
               placeholder="e.g. And the month before?"
               value={question}
