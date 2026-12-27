@@ -13,6 +13,11 @@ import type { ReactNode } from "react";
 
 /** Renders a piece of the Listening page at /listening, with a home page at / to be sent to */
 export function renderOnListeningPage(page: ReactNode) {
+  return renderAt("/listening", page);
+}
+
+/** Renders a page at its path, with a home page at / to be sent to */
+export function renderAt(path: string, page: ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -20,7 +25,7 @@ export function renderOnListeningPage(page: ReactNode) {
   const routeTree = root.addChildren([
     createRoute({
       getParentRoute: () => root,
-      path: "/listening",
+      path,
       component: () => page,
     }),
     createRoute({
@@ -31,7 +36,7 @@ export function renderOnListeningPage(page: ReactNode) {
   ]);
   const router = createRouter({
     routeTree,
-    history: createMemoryHistory({ initialEntries: ["/listening"] }),
+    history: createMemoryHistory({ initialEntries: [path] }),
   });
 
   render(
