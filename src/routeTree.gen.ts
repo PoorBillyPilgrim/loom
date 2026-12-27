@@ -10,11 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ConnectionsRouteImport } from './routes/connections'
-import { Route as ConversationRouteImport } from './routes/conversation'
-import { Route as ExploreRouteImport } from './routes/explore'
-import { Route as ListeningRouteImport } from './routes/listening'
-import { Route as UploadRouteImport } from './routes/upload'
+import { Route as SignedInRouteImport } from './routes/_signedIn'
+import { Route as SignedInConnectionsRouteImport } from './routes/_signedIn/connections'
+import { Route as SignedInConversationRouteImport } from './routes/_signedIn/conversation'
+import { Route as SignedInExploreRouteImport } from './routes/_signedIn/explore'
+import { Route as SignedInListeningRouteImport } from './routes/_signedIn/listening'
+import { Route as SignedInUploadRouteImport } from './routes/_signedIn/upload'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthLogoutRouteImport } from './routes/auth/logout'
@@ -27,30 +28,34 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ConnectionsRoute = ConnectionsRouteImport.update({
+const SignedInRoute = SignedInRouteImport.update({
+  id: '/_signedIn',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignedInConnectionsRoute = SignedInConnectionsRouteImport.update({
   id: '/connections',
   path: '/connections',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SignedInRoute,
 } as any)
-const ConversationRoute = ConversationRouteImport.update({
+const SignedInConversationRoute = SignedInConversationRouteImport.update({
   id: '/conversation',
   path: '/conversation',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SignedInRoute,
 } as any)
-const ExploreRoute = ExploreRouteImport.update({
+const SignedInExploreRoute = SignedInExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SignedInRoute,
 } as any)
-const ListeningRoute = ListeningRouteImport.update({
+const SignedInListeningRoute = SignedInListeningRouteImport.update({
   id: '/listening',
   path: '/listening',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SignedInRoute,
 } as any)
-const UploadRoute = UploadRouteImport.update({
+const SignedInUploadRoute = SignedInUploadRouteImport.update({
   id: '/upload',
   path: '/upload',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SignedInRoute,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
@@ -85,11 +90,11 @@ const DevSpotifySplatRoute = DevSpotifySplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/connections': typeof ConnectionsRoute
-  '/conversation': typeof ConversationRoute
-  '/explore': typeof ExploreRoute
-  '/listening': typeof ListeningRoute
-  '/upload': typeof UploadRoute
+  '/connections': typeof SignedInConnectionsRoute
+  '/conversation': typeof SignedInConversationRoute
+  '/explore': typeof SignedInExploreRoute
+  '/listening': typeof SignedInListeningRoute
+  '/upload': typeof SignedInUploadRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
@@ -99,11 +104,11 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/connections': typeof ConnectionsRoute
-  '/conversation': typeof ConversationRoute
-  '/explore': typeof ExploreRoute
-  '/listening': typeof ListeningRoute
-  '/upload': typeof UploadRoute
+  '/connections': typeof SignedInConnectionsRoute
+  '/conversation': typeof SignedInConversationRoute
+  '/explore': typeof SignedInExploreRoute
+  '/listening': typeof SignedInListeningRoute
+  '/upload': typeof SignedInUploadRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
@@ -114,11 +119,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/connections': typeof ConnectionsRoute
-  '/conversation': typeof ConversationRoute
-  '/explore': typeof ExploreRoute
-  '/listening': typeof ListeningRoute
-  '/upload': typeof UploadRoute
+  '/_signedIn': typeof SignedInRouteWithChildren
+  '/_signedIn/connections': typeof SignedInConnectionsRoute
+  '/_signedIn/conversation': typeof SignedInConversationRoute
+  '/_signedIn/explore': typeof SignedInExploreRoute
+  '/_signedIn/listening': typeof SignedInListeningRoute
+  '/_signedIn/upload': typeof SignedInUploadRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
@@ -158,11 +164,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/connections'
-    | '/conversation'
-    | '/explore'
-    | '/listening'
-    | '/upload'
+    | '/_signedIn'
+    | '/_signedIn/connections'
+    | '/_signedIn/conversation'
+    | '/_signedIn/explore'
+    | '/_signedIn/listening'
+    | '/_signedIn/upload'
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
@@ -173,11 +180,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ConnectionsRoute: typeof ConnectionsRoute
-  ConversationRoute: typeof ConversationRoute
-  ExploreRoute: typeof ExploreRoute
-  ListeningRoute: typeof ListeningRoute
-  UploadRoute: typeof UploadRoute
+  SignedInRoute: typeof SignedInRouteWithChildren
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthLogoutRoute: typeof AuthLogoutRoute
@@ -195,40 +198,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/connections': {
-      id: '/connections'
+    '/_signedIn': {
+      id: '/_signedIn'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof SignedInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_signedIn/connections': {
+      id: '/_signedIn/connections'
       path: '/connections'
       fullPath: '/connections'
-      preLoaderRoute: typeof ConnectionsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SignedInConnectionsRouteImport
+      parentRoute: typeof SignedInRoute
     }
-    '/conversation': {
-      id: '/conversation'
+    '/_signedIn/conversation': {
+      id: '/_signedIn/conversation'
       path: '/conversation'
       fullPath: '/conversation'
-      preLoaderRoute: typeof ConversationRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SignedInConversationRouteImport
+      parentRoute: typeof SignedInRoute
     }
-    '/explore': {
-      id: '/explore'
+    '/_signedIn/explore': {
+      id: '/_signedIn/explore'
       path: '/explore'
       fullPath: '/explore'
-      preLoaderRoute: typeof ExploreRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SignedInExploreRouteImport
+      parentRoute: typeof SignedInRoute
     }
-    '/listening': {
-      id: '/listening'
+    '/_signedIn/listening': {
+      id: '/_signedIn/listening'
       path: '/listening'
       fullPath: '/listening'
-      preLoaderRoute: typeof ListeningRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SignedInListeningRouteImport
+      parentRoute: typeof SignedInRoute
     }
-    '/upload': {
-      id: '/upload'
+    '/_signedIn/upload': {
+      id: '/_signedIn/upload'
       path: '/upload'
       fullPath: '/upload'
-      preLoaderRoute: typeof UploadRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SignedInUploadRouteImport
+      parentRoute: typeof SignedInRoute
     }
     '/auth/callback': {
       id: '/auth/callback'
@@ -275,13 +285,29 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface SignedInRouteChildren {
+  SignedInConnectionsRoute: typeof SignedInConnectionsRoute
+  SignedInConversationRoute: typeof SignedInConversationRoute
+  SignedInExploreRoute: typeof SignedInExploreRoute
+  SignedInListeningRoute: typeof SignedInListeningRoute
+  SignedInUploadRoute: typeof SignedInUploadRoute
+}
+
+const SignedInRouteChildren: SignedInRouteChildren = {
+  SignedInConnectionsRoute: SignedInConnectionsRoute,
+  SignedInConversationRoute: SignedInConversationRoute,
+  SignedInExploreRoute: SignedInExploreRoute,
+  SignedInListeningRoute: SignedInListeningRoute,
+  SignedInUploadRoute: SignedInUploadRoute,
+}
+
+const SignedInRouteWithChildren = SignedInRoute._addFileChildren(
+  SignedInRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ConnectionsRoute: ConnectionsRoute,
-  ConversationRoute: ConversationRoute,
-  ExploreRoute: ExploreRoute,
-  ListeningRoute: ListeningRoute,
-  UploadRoute: UploadRoute,
+  SignedInRoute: SignedInRouteWithChildren,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthLogoutRoute: AuthLogoutRoute,

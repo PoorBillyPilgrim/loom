@@ -21,9 +21,7 @@ import type { ReactNode } from "react";
 import type { ListeningSummary } from "@/core/listening";
 import { messageFor } from "@/core/messages";
 import { listeningSummaryQuery } from "@/queries/listening";
-import { getLoginState } from "@/server/session";
 import { formatDate, formatDateTime, pluralize } from "@/ui/format";
-import { LogoutButton } from "@/ui/LogoutButton";
 import { ListeningSearch } from "@/ui/range";
 import { RangeControls } from "@/ui/RangeControls";
 import { TopListsSection } from "@/ui/TopLists";
@@ -31,12 +29,8 @@ import { useFetchOnOpen } from "@/ui/useFetchOnOpen";
 
 const FETCH_FAILED = "Fetching new Listens failed. Try again.";
 
-export const Route = createFileRoute("/listening")({
+export const Route = createFileRoute("/_signedIn/listening")({
   validateSearch: ListeningSearch,
-  beforeLoad: async () => {
-    const { loggedIn } = await getLoginState();
-    if (!loggedIn) throw redirect({ to: "/" });
-  },
   loader: async ({ context }) => {
     const result = await context.queryClient.query(listeningSummaryQuery());
     if (!result.ok && result.error === "not_signed_in") {
@@ -54,10 +48,7 @@ function ListeningPage() {
   return (
     <Container size="sm" py="xl">
       <Stack gap="md">
-        <Group justify="space-between">
-          <Title order={1}>Listening</Title>
-          <LogoutButton />
-        </Group>
+        <Title order={1}>Listening</Title>
         {result.ok ? (
           <ListensCard summary={result.value} />
         ) : (

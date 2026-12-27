@@ -24,8 +24,6 @@ import {
   connectionsQuery,
 } from "@/queries/connections";
 import { type Connections, saveListenBrainzToken } from "@/server/connections";
-import { getLoginState } from "@/server/session";
-import { LogoutButton } from "@/ui/LogoutButton";
 
 // ListenBrainz has no OAuth for other apps, so Listeners copy their user token from here
 const LISTENBRAINZ_SETTINGS_URL = "https://listenbrainz.org/settings/";
@@ -63,11 +61,7 @@ const CONNECT_FAILED = (
   <Alert color="red">Connecting ListenBrainz failed. Try again.</Alert>
 );
 
-export const Route = createFileRoute("/connections")({
-  beforeLoad: async () => {
-    const { loggedIn } = await getLoginState();
-    if (!loggedIn) throw redirect({ to: "/" });
-  },
+export const Route = createFileRoute("/_signedIn/connections")({
   loader: async ({ context }) => {
     const result = await context.queryClient.query(connectionsLoaderQuery());
     if (!result.ok && result.error === "not_signed_in") {
@@ -83,10 +77,7 @@ function ConnectionsPage() {
   return (
     <Container size="sm" py="xl">
       <Stack gap="md">
-        <Group justify="space-between">
-          <Title order={1}>Connections</Title>
-          <LogoutButton />
-        </Group>
+        <Title order={1}>Connections</Title>
         {result.ok ? (
           <ListenBrainzSection connection={result.value.listenBrainz} />
         ) : (

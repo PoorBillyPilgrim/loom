@@ -36,10 +36,8 @@ import { MESSAGES } from "@/core/messages";
 import type { StreamingHistoryImport } from "@/core/streaming-history";
 import { matchProgressQuery } from "@/queries/match";
 import { runMatchStep } from "@/server/match";
-import { getLoginState } from "@/server/session";
 import { uploadStreamingHistory } from "@/server/upload";
 import { formatDate, pluralize } from "@/ui/format";
-import { LogoutButton } from "@/ui/LogoutButton";
 import {
   createMatchRunner,
   startMatchingAfterUpload,
@@ -89,10 +87,9 @@ const MATCH_FAILED = (
   <Alert color="red">Matching to MusicBrainz failed. Try again.</Alert>
 );
 
-export const Route = createFileRoute("/upload")({
-  beforeLoad: async () => {
-    const { isOwner } = await getLoginState();
-    if (!isOwner) throw redirect({ to: "/" });
+export const Route = createFileRoute("/_signedIn/upload")({
+  beforeLoad: ({ context }) => {
+    if (!context.isOwner) throw redirect({ to: "/listening" });
   },
   component: UploadPage,
 });
@@ -101,10 +98,7 @@ function UploadPage() {
   return (
     <Container size="sm" py="xl">
       <Stack gap="md">
-        <Group justify="space-between">
-          <Title order={1}>Upload</Title>
-          <LogoutButton />
-        </Group>
+        <Title order={1}>Upload</Title>
         <StreamingHistorySection />
       </Stack>
     </Container>

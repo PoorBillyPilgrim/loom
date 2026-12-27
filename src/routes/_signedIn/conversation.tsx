@@ -11,30 +11,19 @@ import {
   VisuallyHidden,
 } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
-import {
-  Link,
-  createFileRoute,
-  redirect,
-  useNavigate,
-} from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { StatRow } from "@/core/ask";
 import type { ConversationMessage } from "@/core/conversation-message";
 import { COULDNT_ANSWER } from "@/core/messages";
 import { type Answer, askLoom } from "@/server/conversation";
-import { getLoginState } from "@/server/session";
-import { LogoutButton } from "@/ui/LogoutButton";
 import { ThinkingDots } from "@/ui/ThinkingDots";
 
 type Turn = { question: string; answer?: Answer };
 
 const NO_ANSWER: Answer = { text: COULDNT_ANSWER, toolCalls: [] };
 
-export const Route = createFileRoute("/conversation")({
-  beforeLoad: async () => {
-    const { loggedIn } = await getLoginState();
-    if (!loggedIn) throw redirect({ to: "/" });
-  },
+export const Route = createFileRoute("/_signedIn/conversation")({
   component: ConversationPage,
 });
 
@@ -78,15 +67,7 @@ function ConversationPage() {
   return (
     <Container size="sm" py="xl">
       <Stack gap="lg">
-        <Group justify="space-between">
-          <Title order={1}>Conversation</Title>
-          <Group>
-            <Button component={Link} to="/connections" variant="default">
-              Connections
-            </Button>
-            <LogoutButton />
-          </Group>
-        </Group>
+        <Title order={1}>Conversation</Title>
         {turns.length === 0 && (
           <Text c="dimmed">
             Ask about your listening, e.g. “Who have I listened to most this

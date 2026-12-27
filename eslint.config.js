@@ -52,6 +52,8 @@ export default defineConfig([
           TextInput: "input",
           Textarea: "textarea",
           UnstyledButton: "button",
+
+          NavLink: "a",
         },
       },
     },

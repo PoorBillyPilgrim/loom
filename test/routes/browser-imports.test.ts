@@ -27,6 +27,13 @@ describe("browserImportChains", () => {
     ]);
   });
 
+  // A route path left stale after a move would otherwise pass with no chains
+  it("rejects a module that doesn't exist", () => {
+    expect(() =>
+      browserImportChains("/src/routes/missing.tsx", isServerOnly),
+    ).toThrow("/src/routes/missing.tsx");
+  });
+
   it("stops at server functions", () => {
     expect(browserImportChains("/src/queries/seeds.ts", isServerOnly)).toEqual(
       [],
@@ -38,11 +45,12 @@ describe("Pages in the browser", () => {
   it.each([
     "/src/routes/__root.tsx",
     "/src/routes/index.tsx",
-    "/src/routes/explore.tsx",
-    "/src/routes/connections.tsx",
-    "/src/routes/conversation.tsx",
-    "/src/routes/upload.tsx",
-    "/src/routes/listening.tsx",
+    "/src/routes/_signedIn.tsx",
+    "/src/routes/_signedIn/explore.tsx",
+    "/src/routes/_signedIn/connections.tsx",
+    "/src/routes/_signedIn/conversation.tsx",
+    "/src/routes/_signedIn/upload.tsx",
+    "/src/routes/_signedIn/listening.tsx",
   ])("%s imports no server-only code", route => {
     expect(browserImportChains(route, isServerOnly)).toEqual([]);
   });
