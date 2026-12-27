@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ListeningSearch,
   noListensMessage,
+  rangeLabel,
   rangeOf,
   rangePhrase,
   sideOf,
@@ -70,6 +71,18 @@ describe("Range wording", () => {
     ["all_time", "all time"],
   ] as const)("names %s in card headings as %j", (range, phrase) => {
     expect(rangePhrase(range)).toBe(phrase);
+  });
+
+  it.each([
+    ["this_week", "This week"],
+    ["last_7_days", "Last 7 days"],
+    ["this_month", "This month"],
+    ["last_30_days", "Last 30 days"],
+    ["this_year", "This year"],
+    ["last_365_days", "Last 365 days"],
+    ["all_time", "All time"],
+  ] as const)("labels %s on the Range control as %j", (range, label) => {
+    expect(rangeLabel(range)).toBe(label);
   });
 
   it.each([

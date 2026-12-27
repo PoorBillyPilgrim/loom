@@ -1,6 +1,6 @@
 import { Group, SegmentedControl } from "@mantine/core";
 import type { Range } from "@/core/range";
-import { rangeOf, sideOf, spanOf, type Side, type Span } from "@/ui/range";
+import { rangeLabel, rangeOf, sideOf, spanOf, type Span } from "@/ui/range";
 
 const SPANS: { label: string; value: Span }[] = [
   { label: "Week", value: "week" },
@@ -8,12 +8,6 @@ const SPANS: { label: string; value: Span }[] = [
   { label: "Year", value: "year" },
   { label: "All time", value: "all_time" },
 ];
-
-const SIDES: Record<Exclude<Span, "all_time">, Record<Side, string>> = {
-  week: { this: "This week", last: "Last 7 days" },
-  month: { this: "This month", last: "Last 30 days" },
-  year: { this: "This year", last: "Last 365 days" },
-};
 
 export function RangeControls({
   range,
@@ -25,7 +19,7 @@ export function RangeControls({
   const span = spanOf(range);
   const side = sideOf(range);
   // All time greys out the Month pair
-  const sides = SIDES[span === "all_time" ? "month" : span];
+  const pair = span === "all_time" ? "month" : span;
 
   return (
     <Group>
@@ -38,8 +32,8 @@ export function RangeControls({
       <SegmentedControl
         aria-label="Range"
         data={[
-          { label: sides.this, value: "this" as const },
-          { label: sides.last, value: "last" as const },
+          { label: rangeLabel(rangeOf(pair, "this")), value: "this" as const },
+          { label: rangeLabel(rangeOf(pair, "last")), value: "last" as const },
         ]}
         value={side}
         disabled={span === "all_time"}
