@@ -1,5 +1,11 @@
-import { AppShell, Burger, Drawer, Group } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
+import {
+  AppShell,
+  Burger,
+  Drawer,
+  Group,
+  useMantineTheme,
+} from "@mantine/core";
+import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import {
   Outlet,
   createFileRoute,
@@ -8,7 +14,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { getLoginState } from "@/server/session";
-import { LoomHome, SidebarNav } from "@/ui/SidebarNav";
+import { HomeLink, SidebarNav } from "@/ui/SidebarNav";
 
 const SIDEBAR_WIDTH = 240;
 
@@ -23,14 +29,22 @@ export const Route = createFileRoute("/_signedIn")({
 
 function SignedInLayout() {
   const { isOwner } = Route.useRouteContext();
-  const [menuOpened, menu] = useDisclosure();
+  const [menuOpened, { toggle: toggleMenu, close: closeMenu }] =
+    useDisclosure();
   const router = useRouter();
 
   // Following any link closes the narrow-screen menu, even the current page's
   useEffect(
-    () => router.subscribe("onBeforeNavigate", menu.close),
-    [router, menu.close],
+    () => router.subscribe("onBeforeNavigate", closeMenu),
+    [router, closeMenu],
   );
+
+  // A menu left open while the window widens would keep blocking scroll and focus
+  const theme = useMantineTheme();
+  const wide = useMediaQuery(`(min-width: ${theme.breakpoints.sm})`);
+  useEffect(() => {
+    if (wide) closeMenu();
+  }, [wide, closeMenu]);
 
   return (
     <AppShell
@@ -46,19 +60,20 @@ function SignedInLayout() {
         <Group h="100%" gap="sm">
           <Burger
             opened={menuOpened}
-            onClick={menu.toggle}
+            onClick={toggleMenu}
             size="sm"
             aria-label="Open menu"
           />
-          <LoomHome />
+          <HomeLink />
         </Group>
       </AppShell.Header>
-      <AppShell.Navbar p="md">
+      {/* Off-screen links would still be reachable by keyboard and screen readers */}
+      <AppShell.Navbar p="md" visibleFrom="sm">
         <SidebarNav isOwner={isOwner} />
       </AppShell.Navbar>
       <Drawer
         opened={menuOpened}
-        onClose={menu.close}
+        onClose={closeMenu}
         size={SIDEBAR_WIDTH}
         withCloseButton={false}
         hiddenFrom="sm"

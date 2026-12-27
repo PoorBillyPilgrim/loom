@@ -6,14 +6,14 @@ export function SidebarNav({ isOwner }: { isOwner: boolean }) {
   const { top, bottom } = sidebarGroups(isOwner);
 
   return (
-    <Stack h="100%" justify="space-between" gap="md">
+    <Stack h="100%" gap="md">
+      <HomeLink />
       <Stack gap={4}>
-        <LoomHome mb="sm" />
         {top.map(entry => (
           <SidebarLink key={entry.label} entry={entry} />
         ))}
       </Stack>
-      <Stack gap={4}>
+      <Stack gap={4} mt="auto">
         {bottom.map(entry => (
           <SidebarLink key={entry.label} entry={entry} />
         ))}
@@ -22,7 +22,7 @@ export function SidebarNav({ isOwner }: { isOwner: boolean }) {
   );
 }
 
-export function LoomHome({ mb }: { mb?: string }) {
+export function HomeLink() {
   return (
     <Anchor
       component={Link}
@@ -31,7 +31,6 @@ export function LoomHome({ mb }: { mb?: string }) {
       underline="never"
       fw={700}
       size="lg"
-      mb={mb}
     >
       Loom
     </Anchor>
