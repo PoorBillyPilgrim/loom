@@ -7,9 +7,19 @@ const ROW = { name: "Big Thief", listens: 3, mbid: null };
 function call(
   name: string,
   args: unknown,
-  { problem, rows = [ROW] }: Pick<Partial<ToolCall>, "problem" | "rows"> = {},
+  {
+    problem,
+    empty,
+    rows = [ROW],
+  }: Pick<Partial<ToolCall>, "problem" | "empty" | "rows"> = {},
 ): ToolCall {
-  return { name, arguments: args, rows, ...(problem && { problem }) };
+  return {
+    name,
+    arguments: args,
+    rows,
+    ...(problem && { problem }),
+    ...(empty && { empty }),
+  };
 }
 
 describe("A tool call in plain words", () => {
@@ -35,8 +45,26 @@ describe("A tool call in plain words", () => {
 
   it("says when the Range has no Listens", () => {
     expect(
-      toolCallLabel(call("top_albums", { range: "this_week" }, { rows: [] })),
+      toolCallLabel(
+        call(
+          "top_albums",
+          { range: "this_week" },
+          { rows: [], empty: "no_listens" },
+        ),
+      ),
     ).toBe("Top Albums, this week so far: no Listens");
+  });
+
+  it("says when the Range's Listens have no album names", () => {
+    expect(
+      toolCallLabel(
+        call(
+          "top_albums",
+          { range: "this_week" },
+          { rows: [], empty: "no_album_names" },
+        ),
+      ),
+    ).toBe("Top Albums, this week so far: no album names");
   });
 
   it("shows the raw name of a tool that doesn't exist, and that the call failed", () => {

@@ -14,7 +14,11 @@ import { useEffect } from "react";
 import type { Range } from "@/core/range";
 import type { TopLists, TopRow } from "@/core/top-lists";
 import { topListsQuery } from "@/queries/listening";
-import { noListensMessage, rangePhrase } from "@/ui/range";
+import {
+  NO_ALBUM_NAMES_MESSAGE,
+  noListensMessage,
+  rangePhrase,
+} from "@/ui/range";
 
 export function TopListsSection({ range }: { range: Range }) {
   // Ranges need the browser's time zone, so Top Lists load there
@@ -79,7 +83,7 @@ function TopListCards({ lists, range }: { lists: TopLists; range: Range }) {
         heading="Album"
         rows={albums}
         withArtist
-        empty="None of these Listens have an album name."
+        empty={NO_ALBUM_NAMES_MESSAGE}
       />
       <TopListCard
         title={`Top Tracks · ${phrase}`}

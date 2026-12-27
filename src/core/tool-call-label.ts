@@ -16,5 +16,7 @@ export function toolCallLabel(call: ToolCall): string {
   }
 
   const label = `${tool.lookup}, ${rangePhrase(args.range)}`;
-  return call.rows.length === 0 ? `${label}: no Listens` : label;
+  if (call.empty === "no_album_names") return `${label}: no album names`;
+  if (call.empty === "no_listens") return `${label}: no Listens`;
+  return label;
 }

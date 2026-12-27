@@ -4,7 +4,7 @@ import { Range, RANGES } from "@/core/range";
 import type { TimeZone } from "@/core/time-zone";
 import { topList, type TopLists, type TopRow } from "@/core/top-lists";
 import type { OllamaTool, OllamaToolCall } from "@/ollama/client";
-import { noListensMessage } from "@/ui/range";
+import { NO_ALBUM_NAMES_MESSAGE, noListensMessage } from "@/ui/range";
 
 // artist is only on Albums and Tracks
 export type ToolRow = {
@@ -20,6 +20,8 @@ export type ToolCall = {
   arguments: unknown;
   rows: ToolRow[];
   problem?: "unknown_tool" | "invalid_arguments";
+  // Why a valid call has no rows. Albums can be empty when the Range has Listens
+  empty?: "no_listens" | "no_album_names";
 };
 
 // More than the page's 10, so the model can answer "who's next?"
@@ -127,10 +129,27 @@ export async function runToolCall(
   const rows = (
     await topList(ctx, tool.list, valid.range, timeZone, MAX_ROWS)
   ).map(toolRow);
+  if (rows.length > 0) {
+    return {
+      toolCall: { name, arguments: args, rows },
+      content: JSON.stringify(rows),
+    };
+  }
+
+  // As on the Listening page, only Albums can be empty when the Range has Listens
+  const noAlbumNames =
+    tool.list === "albums" &&
+    (await topList(ctx, "artists", valid.range, timeZone, 1)).length > 0;
   return {
-    toolCall: { name, arguments: args, rows },
-    content:
-      rows.length === 0 ? noListensMessage(valid.range) : JSON.stringify(rows),
+    toolCall: {
+      name,
+      arguments: args,
+      rows,
+      empty: noAlbumNames ? "no_album_names" : "no_listens",
+    },
+    content: noAlbumNames
+      ? NO_ALBUM_NAMES_MESSAGE
+      : noListensMessage(valid.range),
   };
 }
 

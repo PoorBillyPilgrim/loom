@@ -50,7 +50,7 @@ type PlaySpec = {
   at?: string;
   artist: string;
   track?: string;
-  album?: string;
+  album?: string | null;
   artistMbids?: string[];
   recordingMbid?: string;
   releaseGroupMbid?: string;
@@ -235,6 +235,7 @@ describe("Asking without a tool call", () => {
     ]);
     for (const tool of tools) {
       expect(tool.type).toBe("function");
+      expect(tool.function.description).not.toBe("");
       expect(tool.function.description).not.toContain("ListenBrainz");
       expect(tool.function.parameters).toMatchObject({
         type: "object",
@@ -549,9 +550,48 @@ describe("Top Lists from Loom's own Listens", () => {
 });
 
 describe("When a Range has no Listens", () => {
-  it("tells the model there are none, with no rows, and carries on", async () => {
+  it.each(["top_artists", "top_albums", "top_tracks"])(
+    "%s tells the model there are none, with no rows, and carries on",
+    async tool => {
+      const requests = ollamaReplies([
+        askingFor({ name: tool, arguments: { range: "this_week" } }),
+        oneToolCall2,
+      ]);
+
+      const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+      expect(toolMessages(requests[1])).toEqual([
+        {
+          role: "tool",
+          tool_name: tool,
+          content: "No Listens this week so far.",
+        },
+      ]);
+      expect(result.toolCalls).toEqual([
+        {
+          name: tool,
+          arguments: { range: "this_week" },
+          rows: [],
+          empty: "no_listens",
+        },
+      ]);
+      expect(result.answer).toBe(oneToolCall2.message.content);
+    },
+  );
+
+  it("tells the model when the Range has Listens but none with an album name, as the page does", async () => {
+    await listen({
+      artist: "Pale Harbor",
+      album: null,
+      at: "2026-11-25T12:00:00Z",
+    });
+    await listen({
+      artist: "Pale Harbor",
+      album: " ",
+      at: "2026-11-26T12:00:00Z",
+    });
     const requests = ollamaReplies([
-      askingFor({ name: "top_artists", arguments: { range: "this_week" } }),
+      askingFor({ name: "top_albums", arguments: { range: "this_week" } }),
       oneToolCall2,
     ]);
 
@@ -560,14 +600,18 @@ describe("When a Range has no Listens", () => {
     expect(toolMessages(requests[1])).toEqual([
       {
         role: "tool",
-        tool_name: "top_artists",
-        content: "No Listens this week so far.",
+        tool_name: "top_albums",
+        content: "None of these Listens have an album name.",
       },
     ]);
     expect(result.toolCalls).toEqual([
-      { name: "top_artists", arguments: { range: "this_week" }, rows: [] },
+      {
+        name: "top_albums",
+        arguments: { range: "this_week" },
+        rows: [],
+        empty: "no_album_names",
+      },
     ]);
-    expect(result.answer).toBe(oneToolCall2.message.content);
   });
 });
 
