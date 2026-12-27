@@ -9,7 +9,6 @@ import { getDb } from "@/db/client";
 import { connections, plays } from "@/db/schema";
 import { answerAsListener } from "@/server/answer-as-listener";
 import { conversationInput } from "@/server/conversation";
-import artistStats from "../fixtures/listenbrainz/stats/artists.json";
 import validToken from "../fixtures/listenbrainz/validate-token-valid.json";
 import noToolCall from "../fixtures/ollama/no-tool-call/1.json";
 import oneToolCall1 from "../fixtures/ollama/one-tool-call/1.json";
@@ -30,22 +29,31 @@ const QUESTION = {
   content: "Who have I listened to most this month?",
 } as const;
 
-// artists.json, as the Listener should see it
-const ARTIST_ROWS = [
-  {
-    name: "Big Thief",
-    mbid: "f2f1f2a5-31c5-4ba1-a6d2-3e2b8b5b6a01",
-    listenCount: 52,
-  },
-  {
-    name: "Adrianne Lenker",
-    mbid: "4c3d5a7e-9b2f-4e61-8d0a-7f1e2c3b4a52",
-    listenCount: 31,
-  },
-  { name: "Wednesday", mbid: null, listenCount: 18 },
-];
+const BIG_THIEF = "9f81247f-7f57-42f3-a8ba-75bef554e591";
 
-let statsAuthorizations: (string | null)[];
+// The server's clock is real, so the model asks for all time
+const ALL_TIME_CALL = structuredClone(oneToolCall1);
+ALL_TIME_CALL.message.tool_calls[0].function.arguments.range = "all_time";
+
+let aliceListens = 0;
+
+/** One of Alice's Listens, a minute after her last */
+async function aliceListensTo(artist: string, artistMbids?: string[]) {
+  aliceListens += 1;
+  await getDb(env)
+    .insert(plays)
+    .values({
+      listenerId: "alice",
+      kind: "listen",
+      source: "streaming_history",
+      listenedAt: new Date(Date.UTC(2026, 10, 10) + aliceListens * 60_000),
+      artistName: artist,
+      trackName: "Not",
+      albumName: "Two Hands",
+      artistMbids,
+      artistNames: artistMbids && [artist],
+    });
+}
 let alice: { sessionCookie: string };
 let bob: { sessionCookie: string };
 
@@ -57,19 +65,12 @@ function serverFnRequest(cookie?: string) {
 }
 
 beforeEach(async () => {
-  statsAuthorizations = [];
+  aliceListens = 0;
   alice = await signedInListener("alice");
   bob = await signedInListener("bob");
   network.use(
     http.get("https://api.listenbrainz.org/1/validate-token", () =>
       HttpResponse.json(validToken),
-    ),
-    http.get(
-      "https://api.listenbrainz.org/1/stats/user/:username/artists",
-      ({ request }) => {
-        statsAuthorizations.push(request.headers.get("Authorization"));
-        return HttpResponse.json(artistStats);
-      },
     ),
   );
   // A first question fetches new Listens. Tests that care set their own
@@ -83,7 +84,10 @@ beforeEach(async () => {
 
 describe("Asking Loom as the signed-in Listener", () => {
   it("answers with only the answer and the tool calls in plain words, with their rows", async () => {
-    ollamaReplies([oneToolCall1, oneToolCall2]);
+    await aliceListensTo("Big Thief", [BIG_THIEF]);
+    await aliceListensTo("Big Thief", [BIG_THIEF]);
+    await aliceListensTo("Wednesday");
+    ollamaReplies([ALL_TIME_CALL, oneToolCall2]);
 
     const result = await answerAsListener(
       serverFnRequest(alice.sessionCookie),
@@ -96,8 +100,11 @@ describe("Asking Loom as the signed-in Listener", () => {
         text: oneToolCall2.message.content,
         toolCalls: [
           {
-            label: "Top Artists, this month (ListenBrainz)",
-            rows: ARTIST_ROWS,
+            label: "Top Artists, all time",
+            rows: [
+              { name: "Big Thief", listens: 2, mbid: BIG_THIEF },
+              { name: "Wednesday", listens: 1, mbid: null },
+            ],
           },
         ],
       },
@@ -136,7 +143,6 @@ describe("Asking Loom as the signed-in Listener", () => {
       ok: true,
       value: { text: MESSAGES.listenbrainz_not_connected, toolCalls: [] },
     });
-    expect(statsAuthorizations).toEqual([]);
   });
 
   it.each([

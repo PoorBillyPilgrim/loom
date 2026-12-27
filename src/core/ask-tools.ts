@@ -1,28 +1,31 @@
 import { type } from "arktype";
-import {
-  type AlbumRow,
-  type ArtistRow,
-  STATS_RANGES,
-  topAlbums,
-  topArtists,
-  topTracks,
-} from "@/listenbrainz/stats";
+import type { LoomContext } from "@/core/context";
+import { Range, RANGES } from "@/core/range";
+import type { TimeZone } from "@/core/time-zone";
+import { topList, type TopLists, type TopRow } from "@/core/top-lists";
 import type { OllamaTool, OllamaToolCall } from "@/ollama/client";
+import { noListensMessage } from "@/ui/range";
 
-// Track rows have the same shape as Album rows
-export type StatRow = ArtistRow | AlbumRow;
+// artist is only on Albums and Tracks
+export type ToolRow = {
+  name: string;
+  artist?: string;
+  listens: number;
+  mbid: string | null;
+};
 
 export type ToolCall = {
   name: string;
   // As the model sent them, parsed when they arrive as a JSON string
   arguments: unknown;
-  rows: StatRow[];
-  problem?: "no_stats_yet" | "unknown_tool" | "invalid_arguments";
+  rows: ToolRow[];
+  problem?: "unknown_tool" | "invalid_arguments";
 };
 
-type Credentials = { username: string; token: string };
+// More than the page's 10, so the model can answer "who's next?"
+const MAX_ROWS = 25;
 
-export const rangeArguments = type({ range: type.enumerated(...STATS_RANGES) });
+export const rangeArguments = type({ range: Range });
 
 // Written by hand, since small models follow a plain enum better than ArkType's anyOf of consts
 const RANGE_PARAMETERS = {
@@ -30,9 +33,9 @@ const RANGE_PARAMETERS = {
   properties: {
     range: {
       type: "string",
-      enum: [...STATS_RANGES],
+      enum: [...RANGES],
       description:
-        "A ListenBrainz range. this_week, this_month and this_year are the period so far. week, month, quarter, year and half_yearly are the last complete one. all_time is everything.",
+        "One of the Listening page's Ranges, in the Listener's time zone. this_week is the week so far, from Monday. this_month is the month so far. this_year is the year so far. last_7_days, last_30_days and last_365_days are that many days ending today. all_time is every Listen.",
     },
   },
   required: ["range"],
@@ -42,17 +45,14 @@ type Tool = {
   definition: OllamaTool;
   // What the tool looks up, in the Listener's words, e.g. "Top Artists"
   lookup: string;
-  run: (
-    credentials: Credentials,
-    args: typeof rangeArguments.infer,
-  ) => Promise<StatRow[] | null>;
+  list: keyof TopLists;
 };
 
 function tool(
   name: string,
   lookup: string,
+  list: keyof TopLists,
   description: string,
-  run: Tool["run"],
 ): Tool {
   return {
     definition: {
@@ -60,7 +60,7 @@ function tool(
       function: { name, description, parameters: RANGE_PARAMETERS },
     },
     lookup,
-    run,
+    list,
   };
 }
 
@@ -68,28 +68,36 @@ export const TOOLS: Record<string, Tool> = {
   top_artists: tool(
     "top_artists",
     "Top Artists",
-    "The Listener's most listened-to Artists in a range, from ListenBrainz. Up to 25, each with its MusicBrainz ID and Listen count.",
-    ({ username, token }, { range }) => topArtists(username, token, range),
+    "artists",
+    "The Listener's most listened-to Artists in a Range. Up to 25, each with its Listen count and MusicBrainz ID.",
   ),
   top_albums: tool(
     "top_albums",
     "Top Albums",
-    "The Listener's most listened-to Albums in a range, from ListenBrainz. Up to 25, each with its MusicBrainz release group ID and Listen count.",
-    ({ username, token }, { range }) => topAlbums(username, token, range),
+    "albums",
+    "The Listener's most listened-to Albums in a Range. Up to 25, each with its artist, Listen count and MusicBrainz release group ID.",
   ),
   top_tracks: tool(
     "top_tracks",
     "Top Tracks",
-    "The Listener's most listened-to Tracks in a range, from ListenBrainz. Up to 25, each with its MusicBrainz recording ID and Listen count.",
-    ({ username, token }, { range }) => topTracks(username, token, range),
+    "tracks",
+    "The Listener's most listened-to Tracks in a Range. Up to 25, each with its artist, Listen count and MusicBrainz recording ID.",
   ),
 };
 
 export const TOOL_DEFINITIONS = Object.values(TOOLS).map(t => t.definition);
 
+// A Top List row without the page's key. Artists have no artist
+function toolRow({ name, artist, listens, mbid }: TopRow): ToolRow {
+  return artist === null
+    ? { name, listens, mbid }
+    : { name, artist, listens, mbid };
+}
+
 /** Runs one tool the model asked for, and what to send back to it */
 export async function runToolCall(
-  credentials: Credentials,
+  ctx: LoomContext,
+  timeZone: TimeZone,
   call: OllamaToolCall,
 ): Promise<{ toolCall: ToolCall; content: string }> {
   const { name } = call.function;
@@ -112,21 +120,17 @@ export async function runToolCall(
         rows: [],
         problem: "invalid_arguments",
       },
-      content: `Invalid arguments for ${name}: ${valid.summary}. Send {"range": "<range>"}, with one of: ${STATS_RANGES.join(", ")}.`,
+      content: `Invalid arguments for ${name}: ${valid.summary}. Send {"range": "<range>"}, with one of: ${RANGES.join(", ")}.`,
     };
   }
 
-  const rows = await tool.run(credentials, valid);
-  if (!rows) {
-    return {
-      toolCall: { name, arguments: args, rows: [], problem: "no_stats_yet" },
-      content:
-        "ListenBrainz hasn't computed stats for this range yet. Recent or imported Listens can take a while to show up in stats.",
-    };
-  }
+  const rows = (
+    await topList(ctx, tool.list, valid.range, timeZone, MAX_ROWS)
+  ).map(toolRow);
   return {
     toolCall: { name, arguments: args, rows },
-    content: JSON.stringify(rows),
+    content:
+      rows.length === 0 ? noListensMessage(valid.range) : JSON.stringify(rows),
   };
 }
 

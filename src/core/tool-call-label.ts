@@ -1,21 +1,8 @@
 import { type } from "arktype";
 import { rangeArguments, TOOLS, type ToolCall } from "@/core/ask-tools";
-import type { StatsRange } from "@/listenbrainz/stats";
+import { rangePhrase } from "@/ui/range";
 
-// ListenBrainz's this_ ranges are the period so far, the others the last complete one
-const RANGES: Record<StatsRange, string> = {
-  this_week: "this week",
-  this_month: "this month",
-  this_year: "this year",
-  week: "last week",
-  month: "last month",
-  quarter: "last quarter",
-  year: "last year",
-  half_yearly: "last 6 months",
-  all_time: "all time",
-};
-
-/** A tool call in plain words, e.g. "Top Artists, last month (ListenBrainz)" */
+/** A tool call in plain words, the way the Listening page names its Range, e.g. "Top Artists, last 30 days" */
 export function toolCallLabel(call: ToolCall): string {
   const args = rangeArguments(call.arguments);
   const tool = Object.hasOwn(TOOLS, call.name) ? TOOLS[call.name] : undefined;
@@ -28,6 +15,6 @@ export function toolCallLabel(call: ToolCall): string {
     return `${call.name}: call failed`;
   }
 
-  const label = `${tool.lookup}, ${RANGES[args.range]} (ListenBrainz)`;
-  return call.problem === "no_stats_yet" ? `${label}: no stats yet` : label;
+  const label = `${tool.lookup}, ${rangePhrase(args.range)}`;
+  return call.rows.length === 0 ? `${label}: no Listens` : label;
 }

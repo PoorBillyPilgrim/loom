@@ -6,11 +6,10 @@ import { connectListenBrainz } from "@/core/connections";
 import type { LoomContext } from "@/core/context";
 import { LoomError } from "@/core/errors";
 import { COULDNT_ANSWER, MESSAGES } from "@/core/messages";
+import { RANGES } from "@/core/range";
+import { topLists, type TopRow } from "@/core/top-lists";
 import { getDb } from "@/db/client";
-import browserCheck from "../fixtures/listenbrainz/browser-check.html?raw";
-import artistStats from "../fixtures/listenbrainz/stats/artists.json";
-import recordingStats from "../fixtures/listenbrainz/stats/recordings.json";
-import releaseGroupStats from "../fixtures/listenbrainz/stats/release-groups.json";
+import { plays } from "@/db/schema";
 import validToken from "../fixtures/listenbrainz/validate-token-valid.json";
 import noToolCall from "../fixtures/ollama/no-tool-call/1.json";
 import oneToolCall1 from "../fixtures/ollama/one-tool-call/1.json";
@@ -33,34 +32,94 @@ import { network } from "../network";
 const NOW = new Date("2026-11-30T05:00:00Z");
 const TIME_ZONE = "America/Los_Angeles";
 const TOKEN = "6f1d2c3b-0a9e-4b8d-9c7f-1e2d3c4b5a69";
-// The username in validate-token-valid.json
-const USERNAME = "loom-listener";
 const QUESTION = {
   role: "user",
   content: "Who have I listened to most this month?",
 } as const;
 
-// artists.json, as the model should see it
-const ARTIST_ROWS = [
-  {
-    name: "Big Thief",
-    mbid: "f2f1f2a5-31c5-4ba1-a6d2-3e2b8b5b6a01",
-    listenCount: 52,
-  },
-  {
-    name: "Adrianne Lenker",
-    mbid: "4c3d5a7e-9b2f-4e61-8d0a-7f1e2c3b4a52",
-    listenCount: 31,
-  },
-  { name: "Wednesday", mbid: null, listenCount: 18 },
-];
+const BIG_THIEF = "9f81247f-7f57-42f3-a8ba-75bef554e591";
+const NOT = "d7a83b9e-3623-4a2f-8a19-715a8ae374a5";
+const TWO_HANDS = "7b95343d-835d-474c-bba0-0025462b36c5";
+const ADRIANNE_LENKER = "4c3d5a7e-9b2f-4e61-8d0a-7f1e2c3b4a52";
+const ANYTHING = "2a1b0c9d-8e7f-4a6b-9c5d-4e3f2a1b0c9d";
+const SONGS = "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b";
 
-let statsRequests: {
-  path: string;
-  range: string | null;
-  count: string | null;
-  authorization: string | null;
-}[];
+type PlaySpec = {
+  listenerId?: string;
+  source?: "streaming_history" | "listenbrainz";
+  at?: string;
+  artist: string;
+  track?: string;
+  album?: string;
+  artistMbids?: string[];
+  recordingMbid?: string;
+  releaseGroupMbid?: string;
+};
+
+let played = 0;
+
+/** One Listen. Without `at`, Listens are a minute apart from Nov 10 */
+async function listen({
+  listenerId = "alice",
+  source = "streaming_history",
+  at,
+  artist,
+  track = `Track ${played}`,
+  album = `Album ${played}`,
+  artistMbids,
+  recordingMbid,
+  releaseGroupMbid,
+}: PlaySpec) {
+  const listenedAt = at
+    ? new Date(at)
+    : new Date(Date.UTC(2026, 10, 10) + played * 60_000);
+  played += 1;
+  await getDb(env)
+    .insert(plays)
+    .values({
+      listenerId,
+      kind: "listen",
+      source,
+      listenedAt,
+      artistName: artist,
+      trackName: track,
+      albumName: album,
+      artistMbids,
+      artistNames: artistMbids && [artist],
+      recordingMbid,
+      releaseGroupMbid,
+    });
+}
+
+async function listenTimes(times: number, spec: PlaySpec) {
+  for (let i = 0; i < times; i += 1) await listen(spec);
+}
+
+const BIG_THIEF_NOT = {
+  artist: "Big Thief",
+  track: "Not",
+  album: "Two Hands",
+  artistMbids: [BIG_THIEF],
+  recordingMbid: NOT,
+  releaseGroupMbid: TWO_HANDS,
+};
+
+// Alice's Listens, all earlier this month, as the model should see them
+const ARTIST_ROWS = [
+  { name: "Big Thief", listens: 3, mbid: BIG_THIEF },
+  { name: "Adrianne Lenker", listens: 2, mbid: ADRIANNE_LENKER },
+  { name: "Wednesday", listens: 1, mbid: null },
+];
+const ALBUM_ROWS = [
+  { name: "Two Hands", artist: "Big Thief", listens: 3, mbid: TWO_HANDS },
+  { name: "Songs", artist: "Adrianne Lenker", listens: 2, mbid: SONGS },
+  { name: "Rat Saw God", artist: "Wednesday", listens: 1, mbid: null },
+];
+const TRACK_ROWS = [
+  { name: "Not", artist: "Big Thief", listens: 3, mbid: NOT },
+  { name: "Anything", artist: "Adrianne Lenker", listens: 2, mbid: ANYTHING },
+  { name: "Bull Believer", artist: "Wednesday", listens: 1, mbid: null },
+];
 
 function context(listenerId = "alice", overrides: Partial<Env> = {}) {
   return {
@@ -72,34 +131,6 @@ function context(listenerId = "alice", overrides: Partial<Env> = {}) {
 }
 
 const thinkingOn = () => context("alice", { OLLAMA_THINK: "true" });
-
-const STATS = {
-  artists: artistStats,
-  "release-groups": releaseGroupStats,
-  recordings: recordingStats,
-};
-
-/** ListenBrainz answers the nth stats request with responses[n], or else with the recorded stats */
-function listenBrainzServesStats(responses: (() => Response)[] = []) {
-  network.use(
-    http.get(
-      "https://api.listenbrainz.org/1/stats/user/:username/:stat",
-      ({ request, params }) => {
-        const url = new URL(request.url);
-        statsRequests.push({
-          path: url.pathname,
-          range: url.searchParams.get("range"),
-          count: url.searchParams.get("count"),
-          authorization: request.headers.get("Authorization"),
-        });
-        const respond = responses[statsRequests.length - 1];
-        return respond
-          ? respond()
-          : HttpResponse.json(STATS[params.stat as keyof typeof STATS]);
-      },
-    ),
-  );
-}
 
 /** An edited copy of a recorded tool-call reply, asking for other calls */
 function askingFor(...calls: { name: string; arguments: unknown }[]) {
@@ -125,7 +156,7 @@ function toolMessages(request: OllamaRequest) {
 }
 
 beforeEach(async () => {
-  statsRequests = [];
+  played = 0;
   await insertListener("alice", NOW);
   await insertListener("bob", NOW);
   network.use(
@@ -134,7 +165,24 @@ beforeEach(async () => {
     ),
   );
   await connectListenBrainz(context("alice"), TOKEN);
-  listenBrainzServesStats();
+
+  await listenTimes(2, BIG_THIEF_NOT);
+  await listen({ ...BIG_THIEF_NOT, source: "listenbrainz" });
+  await listenTimes(2, {
+    artist: "Adrianne Lenker",
+    track: "Anything",
+    album: "Songs",
+    artistMbids: [ADRIANNE_LENKER],
+    recordingMbid: ANYTHING,
+    releaseGroupMbid: SONGS,
+  });
+  await listen({
+    artist: "Wednesday",
+    track: "Bull Believer",
+    album: "Rat Saw God",
+  });
+  // Bob listens more, but only to his own Top Lists
+  await listenTimes(5, { listenerId: "bob", artist: "Mitski" });
 });
 
 describe("Asking without a tool call", () => {
@@ -174,7 +222,7 @@ describe("Asking without a tool call", () => {
     expect(requests[0].model).toBe("gemma4:27b");
   });
 
-  it("offers the top Artists, Albums and Tracks tools, each taking one of ListenBrainz's ranges", async () => {
+  it("offers the top Artists, Albums and Tracks tools, each taking one of the Listening page's Ranges", async () => {
     const requests = ollamaReplies([noToolCall]);
 
     await ask(context(), [QUESTION], TIME_ZONE);
@@ -187,27 +235,27 @@ describe("Asking without a tool call", () => {
     ]);
     for (const tool of tools) {
       expect(tool.type).toBe("function");
-      expect(tool.function.description).not.toBe("");
+      expect(tool.function.description).not.toContain("ListenBrainz");
       expect(tool.function.parameters).toMatchObject({
         type: "object",
         required: ["range"],
       });
       const { range } = (
         tool.function.parameters as {
-          properties: { range: { enum: string[] } };
+          properties: { range: { enum: string[]; description: string } };
         }
       ).properties;
-      expect([...range.enum].sort()).toEqual([
-        "all_time",
-        "half_yearly",
-        "month",
-        "quarter",
-        "this_month",
+      expect(range.enum).toEqual([
         "this_week",
+        "last_7_days",
+        "this_month",
+        "last_30_days",
         "this_year",
-        "week",
-        "year",
+        "last_365_days",
+        "all_time",
       ]);
+      // A small model needs each Range explained in words
+      for (const name of RANGES) expect(range.description).toContain(name);
     }
   });
 
@@ -226,40 +274,17 @@ describe("Asking without a tool call", () => {
       expect(system).toContain(timeZone);
     },
   );
-});
 
-describe("Asking with tool calls", () => {
-  it("runs the requested tool on the Listener's ListenBrainz stats", async () => {
-    ollamaReplies([oneToolCall1, oneToolCall2]);
+  it("no longer tells the model about ListenBrainz's ranges or stats", async () => {
+    const requests = ollamaReplies([noToolCall]);
 
     await ask(context(), [QUESTION], TIME_ZONE);
 
-    expect(statsRequests).toEqual([
-      {
-        path: `/1/stats/user/${USERNAME}/artists`,
-        range: "this_month",
-        count: "25",
-        authorization: `Token ${TOKEN}`,
-      },
-    ]);
+    expect(requests[0].messages[0].content).not.toContain("ListenBrainz");
   });
+});
 
-  it("escapes the ListenBrainz username in the stats path", async () => {
-    network.use(
-      http.get("https://api.listenbrainz.org/1/validate-token", () =>
-        HttpResponse.json({ ...validToken, user_name: "loom/listener" }),
-      ),
-    );
-    await connectListenBrainz(context("bob"), TOKEN);
-    ollamaReplies([oneToolCall1, oneToolCall2]);
-
-    await ask(context("bob"), [QUESTION], TIME_ZONE);
-
-    expect(statsRequests.map(request => request.path)).toEqual([
-      "/1/stats/user/loom%2Flistener/artists",
-    ]);
-  });
-
+describe("Asking with tool calls", () => {
   it("sends the tool's rows back to the model and answers with its next reply", async () => {
     const requests = ollamaReplies([oneToolCall1, oneToolCall2]);
 
@@ -302,7 +327,6 @@ describe("Asking with tool calls", () => {
 
     const result = await ask(context(), [QUESTION], TIME_ZONE);
 
-    expect(statsRequests.map(r => r.range)).toEqual(["this_month"]);
     expect(result.toolCalls).toEqual([
       {
         name: "top_artists",
@@ -324,10 +348,13 @@ describe("Asking with tool calls", () => {
 
     expect(requests).toHaveLength(3);
     expect(toolMessages(requests[2])).toHaveLength(2);
-    expect(statsRequests.map(r => r.range)).toEqual(["this_month", "all_time"]);
     expect(result.toolCalls.map(call => call.arguments)).toEqual([
       { range: "this_month" },
       { range: "all_time" },
+    ]);
+    expect(result.toolCalls.map(call => call.rows)).toEqual([
+      ARTIST_ROWS,
+      ARTIST_ROWS,
     ]);
     expect(result.answer).toBe(twoToolCalls3.message.content);
   });
@@ -413,82 +440,53 @@ describe("Privacy (ADR 0011)", () => {
   });
 });
 
-describe("Top Albums and Tracks", () => {
-  it("returns the Listener's top Albums as ListenBrainz release groups", async () => {
-    ollamaReplies([
-      askingFor({ name: "top_albums", arguments: { range: "year" } }),
-      oneToolCall2,
-    ]);
+describe("Top Lists from Loom's own Listens", () => {
+  it.each([
+    ["top_artists", ARTIST_ROWS],
+    ["top_albums", ALBUM_ROWS],
+    ["top_tracks", TRACK_ROWS],
+  ])(
+    "%s returns the Listener's own rows, with Streaming History and ListenBrainz Listens counted together",
+    async (tool, rows) => {
+      ollamaReplies([
+        askingFor({ name: tool, arguments: { range: "this_month" } }),
+        oneToolCall2,
+      ]);
 
-    const result = await ask(context(), [QUESTION], TIME_ZONE);
+      const result = await ask(context(), [QUESTION], TIME_ZONE);
 
-    expect(statsRequests).toEqual([
-      {
-        path: `/1/stats/user/${USERNAME}/release-groups`,
-        range: "year",
-        count: "25",
-        authorization: `Token ${TOKEN}`,
-      },
-    ]);
-    expect(result.toolCalls).toEqual([
-      {
-        name: "top_albums",
-        arguments: { range: "year" },
-        rows: [
-          {
-            name: "Dragon New Warm Mountain I Believe in You",
-            artistName: "Big Thief",
-            mbid: "1b2c3d4e-5f60-4718-8293-a4b5c6d7e8f9",
-            listenCount: 44,
-          },
-          {
-            name: "Bright Future",
-            artistName: "Adrianne Lenker",
-            mbid: null,
-            listenCount: 27,
-          },
-        ],
-      },
-    ]);
-  });
+      expect(result.toolCalls).toEqual([
+        { name: tool, arguments: { range: "this_month" }, rows },
+      ]);
+    },
+  );
 
-  it("returns the Listener's top Tracks as ListenBrainz recordings", async () => {
-    ollamaReplies([
-      askingFor({ name: "top_tracks", arguments: { range: "year" } }),
-      oneToolCall2,
-    ]);
+  it.each([
+    ["top_artists", "artists"],
+    ["top_albums", "albums"],
+    ["top_tracks", "tracks"],
+  ] as const)(
+    "%s answers the page's Top List for the Range, in the same order, just longer",
+    async (tool, list) => {
+      for (let i = 1; i <= 12; i += 1) {
+        await listen({ artist: `Artist ${i}`, at: "2026-11-20T12:00:00Z" });
+      }
+      ollamaReplies([
+        askingFor({ name: tool, arguments: { range: "last_30_days" } }),
+        oneToolCall2,
+      ]);
 
-    const result = await ask(context(), [QUESTION], TIME_ZONE);
+      const result = await ask(context(), [QUESTION], TIME_ZONE);
+      const page = await topLists(context(), "last_30_days", TIME_ZONE);
 
-    expect(statsRequests).toEqual([
-      {
-        path: `/1/stats/user/${USERNAME}/recordings`,
-        range: "year",
-        count: "25",
-        authorization: `Token ${TOKEN}`,
-      },
-    ]);
-    expect(result.toolCalls).toEqual([
-      {
-        name: "top_tracks",
-        arguments: { range: "year" },
-        rows: [
-          {
-            name: "Change",
-            artistName: "Big Thief",
-            mbid: "9c8b7a6d-5e4f-4321-8a9b-0c1d2e3f4a5b",
-            listenCount: 12,
-          },
-          {
-            name: "Bull Believer",
-            artistName: "Wednesday",
-            mbid: null,
-            listenCount: 9,
-          },
-        ],
-      },
-    ]);
-  });
+      // The page's rows, without the key it uses to tell them apart
+      const asToolRow = ({ key: _, artist, ...row }: TopRow) =>
+        artist === null ? row : { ...row, artist };
+      const { rows } = result.toolCalls[0];
+      expect(rows.length).toBeGreaterThan(10);
+      expect(rows.slice(0, 10)).toEqual(page[list].map(asToolRow));
+    },
+  );
 
   it("runs every tool the model asks for in one reply, in order, as one round", async () => {
     const requests = ollamaReplies([
@@ -505,52 +503,57 @@ describe("Top Albums and Tracks", () => {
     expect(toolMessages(requests[1]).map(message => message.tool_name)).toEqual(
       ["top_artists", "top_tracks"],
     );
-    expect(result.toolCalls.map(call => call.name)).toEqual([
-      "top_artists",
-      "top_tracks",
+    expect(result.toolCalls.map(call => call.rows)).toEqual([
+      ARTIST_ROWS,
+      TRACK_ROWS,
     ]);
-    expect(result.toolCalls[1].rows).toHaveLength(2);
   });
 
+  it.each(["top_artists", "top_albums", "top_tracks"])(
+    "%s returns at most 25 rows",
+    async tool => {
+      for (let i = 1; i <= 30; i += 1) {
+        await listen({ artist: `Artist ${i}` });
+      }
+      const requests = ollamaReplies([
+        askingFor({ name: tool, arguments: { range: "all_time" } }),
+        oneToolCall2,
+      ]);
+
+      const result = await ask(context(), [QUESTION], TIME_ZONE);
+
+      expect(result.toolCalls[0].rows).toHaveLength(25);
+      const [toolMessage] = toolMessages(requests[1]);
+      expect(JSON.parse(toolMessage.content)).toHaveLength(25);
+    },
+  );
+
+  // 23:00 Sunday in London is 15:00 Sunday in Los Angeles. London's week started at Monday midnight, 5 hours ago
   it.each([
-    ["top_artists", "artists", "artist_name"],
-    ["top_albums", "release_groups", "release_group_name"],
-    ["top_tracks", "recordings", "track_name"],
-  ] as const)("%s returns at most 25 rows", async (tool, list, nameField) => {
-    listenBrainzServesStats([
-      () =>
-        HttpResponse.json({
-          payload: {
-            [list]: Array.from({ length: 30 }, (_, index) => ({
-              // For artists, the row's own name replaces this one
-              artist_name: "Big Thief",
-              [nameField]: `Row ${index + 1}`,
-              listen_count: 30 - index,
-            })),
-          },
-        }),
-    ]);
-    const requests = ollamaReplies([
-      askingFor({ name: tool, arguments: { range: "all_time" } }),
-      oneToolCall2,
-    ]);
+    ["America/Los_Angeles", ["Late Night"]],
+    ["Europe/London", []],
+  ])(
+    "counts this_week in the Listener's time zone (%s)",
+    async (timeZone, names) => {
+      await listen({ artist: "Late Night", at: "2026-11-29T23:00:00Z" });
+      ollamaReplies([
+        askingFor({ name: "top_artists", arguments: { range: "this_week" } }),
+        oneToolCall2,
+      ]);
 
-    const result = await ask(context(), [QUESTION], TIME_ZONE);
+      const result = await ask(context(), [QUESTION], timeZone);
 
-    expect(result.toolCalls[0].rows).toHaveLength(25);
-    expect(result.toolCalls[0].rows[24]).toMatchObject({
-      name: "Row 25",
-      listenCount: 6,
-    });
-    const [toolMessage] = toolMessages(requests[1]);
-    expect(JSON.parse(toolMessage.content)).toHaveLength(25);
-  });
+      expect(result.toolCalls[0].rows.map(row => row.name)).toEqual(names);
+    },
+  );
 });
 
-describe("When ListenBrainz hasn't computed stats yet", () => {
-  it("tells the model ListenBrainz hasn't computed them, and why, and carries on", async () => {
-    listenBrainzServesStats([() => new HttpResponse(null, { status: 204 })]);
-    const requests = ollamaReplies([oneToolCall1, oneToolCall2]);
+describe("When a Range has no Listens", () => {
+  it("tells the model there are none, with no rows, and carries on", async () => {
+    const requests = ollamaReplies([
+      askingFor({ name: "top_artists", arguments: { range: "this_week" } }),
+      oneToolCall2,
+    ]);
 
     const result = await ask(context(), [QUESTION], TIME_ZONE);
 
@@ -558,94 +561,13 @@ describe("When ListenBrainz hasn't computed stats yet", () => {
       {
         role: "tool",
         tool_name: "top_artists",
-        content:
-          "ListenBrainz hasn't computed stats for this range yet. Recent or imported Listens can take a while to show up in stats.",
+        content: "No Listens this week so far.",
       },
     ]);
     expect(result.toolCalls).toEqual([
-      {
-        name: "top_artists",
-        arguments: { range: "this_month" },
-        rows: [],
-        problem: "no_stats_yet",
-      },
+      { name: "top_artists", arguments: { range: "this_week" }, rows: [] },
     ]);
     expect(result.answer).toBe(oneToolCall2.message.content);
-  });
-});
-
-describe("When ListenBrainz fails during a Conversation", () => {
-  it.each([
-    [
-      "is rate limited",
-      () => new HttpResponse(null, { status: 429 }),
-      MESSAGES.listenbrainz_rate_limited,
-    ],
-    [
-      "answers 503",
-      () => new HttpResponse(null, { status: 503 }),
-      MESSAGES.listenbrainz_unavailable,
-    ],
-    [
-      "can't be reached",
-      () => HttpResponse.error(),
-      MESSAGES.listenbrainz_unavailable,
-    ],
-    [
-      "answers with a browser check instead of JSON",
-      () => HttpResponse.html(browserCheck),
-      MESSAGES.listenbrainz_unavailable,
-    ],
-  ])(
-    "stops with a plain message when ListenBrainz %s, keeping earlier tool calls",
-    async (_, failure, message) => {
-      listenBrainzServesStats([() => HttpResponse.json(artistStats), failure]);
-      const requests = ollamaReplies([
-        twoToolCalls1,
-        twoToolCalls2,
-        twoToolCalls3,
-      ]);
-
-      const result = await ask(context(), [QUESTION], TIME_ZONE);
-
-      expect(result.answer).toBe(message);
-      expect(result.toolCalls).toEqual([
-        {
-          name: "top_artists",
-          arguments: { range: "this_month" },
-          rows: ARTIST_ROWS,
-        },
-      ]);
-      expect(requests).toHaveLength(2);
-    },
-  );
-
-  it("tells the Listener to link ListenBrainz again when it can't find their account, keeping earlier tool calls", async () => {
-    listenBrainzServesStats([
-      () => HttpResponse.json(artistStats),
-      () =>
-        HttpResponse.json(
-          { code: 404, error: `Cannot find user: ${USERNAME}` },
-          { status: 404 },
-        ),
-    ]);
-    const requests = ollamaReplies([
-      twoToolCalls1,
-      twoToolCalls2,
-      twoToolCalls3,
-    ]);
-
-    await expect(ask(context(), [QUESTION], TIME_ZONE)).resolves.toMatchObject({
-      answer: MESSAGES.listenbrainz_account_not_found,
-      toolCalls: [
-        {
-          name: "top_artists",
-          arguments: { range: "this_month" },
-          rows: ARTIST_ROWS,
-        },
-      ],
-    });
-    expect(requests).toHaveLength(2);
   });
 });
 
@@ -655,7 +577,8 @@ describe("When the model asks for something Loom can't run", () => {
     arguments: { range: "this_month" },
   };
   const invalidArguments = [
-    ["a range ListenBrainz doesn't have", { range: "last_decade" }],
+    ["a ListenBrainz range the page doesn't offer", { range: "quarter" }],
+    ["a range Loom doesn't have", { range: "last_decade" }],
     ["no range", {}],
     ["arguments that aren't JSON", '{"range": "this_mon'],
   ] as const;
@@ -671,7 +594,6 @@ describe("When the model asks for something Loom can't run", () => {
       tool_name: "top_genres",
     });
     expect(toolMessage.content).toContain("top_genres");
-    expect(statsRequests).toEqual([]);
     expect(result.toolCalls).toEqual([
       {
         name: "top_genres",
@@ -718,7 +640,6 @@ describe("When the model asks for something Loom can't run", () => {
         tool_name: "top_artists",
       });
       expect(toolMessage.content).toContain("range");
-      expect(statsRequests).toEqual([]);
       expect(result.toolCalls).toEqual([
         {
           name: "top_artists",
@@ -730,6 +651,20 @@ describe("When the model asks for something Loom can't run", () => {
       expect(result.answer).toBe(oneToolCall2.message.content);
     },
   );
+
+  it("lists the seven Ranges when the model sends one Loom doesn't have", async () => {
+    const requests = ollamaReplies([
+      askingFor({ name: "top_artists", arguments: { range: "quarter" } }),
+      oneToolCall2,
+    ]);
+
+    await ask(context(), [QUESTION], TIME_ZONE);
+
+    const [toolMessage] = toolMessages(requests[1]);
+    expect(toolMessage.content).toContain(
+      "this_week, last_7_days, this_month, last_30_days, this_year, last_365_days, all_time",
+    );
+  });
 
   it("gives up after a second unknown tool", async () => {
     const requests = ollamaReplies([
@@ -786,7 +721,6 @@ describe("When the model asks for something Loom can't run", () => {
     expect(result.answer).toBe(COULDNT_ANSWER);
     expect(requests).toHaveLength(6);
     expect(result.toolCalls).toHaveLength(5);
-    expect(statsRequests).toHaveLength(5);
   });
 });
 

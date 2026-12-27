@@ -1,15 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { type } from "arktype";
-import type { StatRow } from "@/core/ask";
+import type { ToolRow } from "@/core/ask";
 import { conversationMessage } from "@/core/conversation-message";
 import { TimeZone } from "@/core/time-zone";
 import { answerAsListener } from "@/server/answer-as-listener";
 
-// Tool calls go to the page in plain words, e.g. "Top Artists, last month (ListenBrainz)"
+// Tool calls go to the page in plain words, e.g. "Top Artists, last 30 days"
 export type Answer = {
   text: string;
-  toolCalls: { label: string; rows: StatRow[] }[];
+  toolCalls: { label: string; rows: ToolRow[] }[];
   // e.g. "Couldn't fetch new Listens. ListenBrainz is busy. Try again in a minute."
   notice?: string;
 };
