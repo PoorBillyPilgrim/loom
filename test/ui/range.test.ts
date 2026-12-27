@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   ListeningSearch,
   noListensMessage,
-  periodOf,
   rangeOf,
   rangePhrase,
   sideOf,
+  spanOf,
 } from "@/ui/range";
 
 describe("the two Range controls", () => {
@@ -16,21 +16,21 @@ describe("the two Range controls", () => {
     ["last_30_days", "month", "last"],
     ["this_year", "year", "this"],
     ["last_365_days", "year", "last"],
-  ] as const)("shows %s as %s and %s", (range, period, side) => {
-    expect(periodOf(range)).toBe(period);
+  ] as const)("shows %s as %s and %s", (range, span, side) => {
+    expect(spanOf(range)).toBe(span);
     expect(sideOf(range)).toBe(side);
-    expect(rangeOf(period, side)).toBe(range);
+    expect(rangeOf(span, side)).toBe(range);
   });
 
   // The second control is greyed out on the Month pair, at Last 30 days
-  it("shows all time as its own period, with the second control on Last", () => {
-    expect(periodOf("all_time")).toBe("all_time");
+  it("shows all time as its own span, with the second control on Last", () => {
+    expect(spanOf("all_time")).toBe("all_time");
     expect(sideOf("all_time")).toBe("last");
     expect(rangeOf("all_time", "this")).toBe("all_time");
     expect(rangeOf("all_time", "last")).toBe("all_time");
   });
 
-  it("keeps the side when the period changes", () => {
+  it("keeps the side when the span changes", () => {
     expect(rangeOf("year", sideOf("this_week"))).toBe("this_year");
     expect(rangeOf("week", sideOf("last_30_days"))).toBe("last_7_days");
   });

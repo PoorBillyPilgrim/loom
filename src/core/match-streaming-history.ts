@@ -231,7 +231,7 @@ function artistNamesFor(
   return names.every(name => name !== undefined) ? names : [];
 }
 
-/** The Listener's matched lookups without Artist names, for up to 100 recordings */
+/** The Listener's matched lookups without Artist names, for up to 50 recordings */
 async function lookupsWithoutNames(ctx: LoomContext): Promise<LookupRow[]> {
   const ofListener = and(
     eq(playLookups.listenerId, ctx.listenerId),

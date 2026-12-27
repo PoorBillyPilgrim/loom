@@ -1,18 +1,18 @@
 import { type } from "arktype";
 import { Range } from "@/core/range";
 
-export type Period = "week" | "month" | "year" | "all_time";
+export type Span = "week" | "month" | "year" | "all_time";
 export type Side = "this" | "last";
 
-const RANGES: Record<Exclude<Period, "all_time">, Record<Side, Range>> = {
+const RANGES: Record<Exclude<Span, "all_time">, Record<Side, Range>> = {
   week: { this: "this_week", last: "last_7_days" },
   month: { this: "this_month", last: "last_30_days" },
   year: { this: "this_year", last: "last_365_days" },
 };
 
-export function periodOf(range: Range): Period {
-  for (const [period, sides] of Object.entries(RANGES)) {
-    if (sides.this === range || sides.last === range) return period as Period;
+export function spanOf(range: Range): Span {
+  for (const [span, sides] of Object.entries(RANGES)) {
+    if (sides.this === range || sides.last === range) return span as Span;
   }
   return "all_time";
 }
@@ -22,8 +22,8 @@ export function sideOf(range: Range): Side {
   return range.startsWith("this_") ? "this" : "last";
 }
 
-export function rangeOf(period: Period, side: Side): Range {
-  return period === "all_time" ? "all_time" : RANGES[period][side];
+export function rangeOf(span: Span, side: Side): Range {
+  return span === "all_time" ? "all_time" : RANGES[span][side];
 }
 
 // An old bookmark or hand-edited URL shouldn't break the page

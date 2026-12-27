@@ -58,6 +58,10 @@ _Avoid_: Chart, stats, leaderboard
 The stretch of time a Top List covers, in the Listener's time zone: this week (from Monday), this month or this year so far; the last 7, 30 or 365 days, counting today; or all time.
 _Avoid_: Period, window, timeframe
 
+**Span**:
+The first choice in picking a Range: week, month, year, or all time. Each Span but all time pairs a so-far Range with a last-N-days one, e.g. month is this month or the last 30 days.
+_Avoid_: Period, unit
+
 ## Conversations
 
 **Conversation**:

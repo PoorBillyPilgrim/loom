@@ -41,24 +41,24 @@ import { LogoutButton } from "@/ui/LogoutButton";
 import {
   ListeningSearch,
   noListensMessage,
-  periodOf,
   rangeOf,
   rangePhrase,
   sideOf,
-  type Period,
+  spanOf,
   type Side,
+  type Span,
 } from "@/ui/range";
 
 const FETCH_FAILED = "Fetching new Listens failed. Try again.";
 
-const PERIODS: { label: string; value: Period }[] = [
+const SPANS: { label: string; value: Span }[] = [
   { label: "Week", value: "week" },
   { label: "Month", value: "month" },
   { label: "Year", value: "year" },
   { label: "All time", value: "all_time" },
 ];
 
-const SIDES: Record<Exclude<Period, "all_time">, Record<Side, string>> = {
+const SIDES: Record<Exclude<Span, "all_time">, Record<Side, string>> = {
   week: { this: "This week", last: "Last 7 days" },
   month: { this: "This month", last: "Last 30 days" },
   year: { this: "This year", last: "Last 365 days" },
@@ -171,18 +171,18 @@ function CenteredLoader() {
 function RangeControls() {
   const { range } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const period = periodOf(range);
+  const span = spanOf(range);
   const side = sideOf(range);
   // All time greys out the Month pair
-  const sides = SIDES[period === "all_time" ? "month" : period];
+  const sides = SIDES[span === "all_time" ? "month" : span];
   const choose = (next: Range) => void navigate({ search: { range: next } });
 
   return (
     <Group>
       <SegmentedControl
-        aria-label="Period"
-        data={PERIODS}
-        value={period}
+        aria-label="Span"
+        data={SPANS}
+        value={span}
         onChange={next => choose(rangeOf(next, side))}
       />
       <SegmentedControl
@@ -192,8 +192,8 @@ function RangeControls() {
           { label: sides.last, value: "last" as const },
         ]}
         value={side}
-        disabled={period === "all_time"}
-        onChange={next => choose(rangeOf(period, next))}
+        disabled={span === "all_time"}
+        onChange={next => choose(rangeOf(span, next))}
       />
     </Group>
   );
