@@ -5,15 +5,12 @@ import {
   Container,
   Group,
   Loader,
-  SegmentedControl,
   Stack,
-  Table,
   Text,
   Title,
 } from "@mantine/core";
 import {
   useMutation,
-  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
@@ -27,42 +24,16 @@ import {
 import { useEffect, useRef, type ReactNode } from "react";
 import type { ListeningSummary } from "@/core/listening";
 import { messageFor } from "@/core/messages";
-import type { Range } from "@/core/range";
-import type { TopLists, TopRow } from "@/core/top-lists";
-import {
-  listeningSummaryQuery,
-  TOP_LISTS_KEY,
-  topListsQuery,
-} from "@/queries/listening";
+import { listeningSummaryQuery, TOP_LISTS_KEY } from "@/queries/listening";
 import { fetchListens } from "@/server/listening";
 import { getLoginState } from "@/server/session";
 import { formatDate, formatDateTime, pluralize } from "@/ui/format";
 import { LogoutButton } from "@/ui/LogoutButton";
-import {
-  ListeningSearch,
-  noListensMessage,
-  rangeOf,
-  rangePhrase,
-  sideOf,
-  spanOf,
-  type Side,
-  type Span,
-} from "@/ui/range";
+import { ListeningSearch } from "@/ui/range";
+import { RangeControls } from "@/ui/RangeControls";
+import { TopListsSection } from "@/ui/TopLists";
 
 const FETCH_FAILED = "Fetching new Listens failed. Try again.";
-
-const SPANS: { label: string; value: Span }[] = [
-  { label: "Week", value: "week" },
-  { label: "Month", value: "month" },
-  { label: "Year", value: "year" },
-  { label: "All time", value: "all_time" },
-];
-
-const SIDES: Record<Exclude<Span, "all_time">, Record<Side, string>> = {
-  week: { this: "This week", last: "Last 7 days" },
-  month: { this: "This month", last: "Last 30 days" },
-  year: { this: "This year", last: "Last 365 days" },
-};
 
 export const Route = createFileRoute("/listening")({
   validateSearch: ListeningSearch,
@@ -81,6 +52,8 @@ export const Route = createFileRoute("/listening")({
 
 function ListeningPage() {
   const { data: result } = useSuspenseQuery(listeningSummaryQuery());
+  const { range } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
 
   return (
     <Container size="sm" py="xl">
@@ -94,11 +67,11 @@ function ListeningPage() {
         ) : (
           <Alert color="red">Loom couldn't load your Listens. Try again.</Alert>
         )}
-        <RangeControls />
-        {/* Ranges need the browser's time zone, so Top Lists load there */}
-        <ClientOnly fallback={<CenteredLoader />}>
-          <TopListsSection />
-        </ClientOnly>
+        <RangeControls
+          range={range}
+          onChange={next => void navigate({ search: { range: next } })}
+        />
+        <TopListsSection range={range} />
       </Stack>
     </Container>
   );
@@ -155,154 +128,6 @@ function ListensCard({ summary }: { summary: ListeningSummary }) {
           </Text>
         )}
         {status}
-      </Stack>
-    </Card>
-  );
-}
-
-function CenteredLoader() {
-  return (
-    <Group justify="center" py="md">
-      <Loader />
-    </Group>
-  );
-}
-
-function RangeControls() {
-  const { range } = Route.useSearch();
-  const navigate = useNavigate({ from: Route.fullPath });
-  const span = spanOf(range);
-  const side = sideOf(range);
-  // All time greys out the Month pair
-  const sides = SIDES[span === "all_time" ? "month" : span];
-  const choose = (next: Range) => void navigate({ search: { range: next } });
-
-  return (
-    <Group>
-      <SegmentedControl
-        aria-label="Span"
-        data={SPANS}
-        value={span}
-        onChange={next => choose(rangeOf(next, side))}
-      />
-      <SegmentedControl
-        aria-label="Range"
-        data={[
-          { label: sides.this, value: "this" as const },
-          { label: sides.last, value: "last" as const },
-        ]}
-        value={side}
-        disabled={span === "all_time"}
-        onChange={next => choose(rangeOf(span, next))}
-      />
-    </Group>
-  );
-}
-
-function TopListsSection() {
-  const { range } = Route.useSearch();
-  const navigate = useNavigate();
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const {
-    data: result,
-    isPending,
-    isError,
-  } = useQuery(topListsQuery(range, timeZone));
-  const signedOut = result?.ok === false && result.error === "not_signed_in";
-  useEffect(() => {
-    if (signedOut) void navigate({ to: "/" });
-  }, [signedOut, navigate]);
-
-  if (isPending) return <CenteredLoader />;
-  if (isError || !result.ok) {
-    return (
-      <Alert color="red">Loom couldn't load your Top Lists. Try again.</Alert>
-    );
-  }
-  return <TopListCards lists={result.value} range={range} />;
-}
-
-function TopListCards({ lists, range }: { lists: TopLists; range: Range }) {
-  const { artists, albums, tracks } = lists;
-  // Listens without an album name still count for Artists and Tracks, so only Albums can be empty alone
-  if (artists.length === 0) {
-    return (
-      <Card withBorder>
-        <Text>{noListensMessage(range)}</Text>
-      </Card>
-    );
-  }
-
-  const phrase = rangePhrase(range);
-  return (
-    <>
-      <TopListCard
-        title={`Top Artists · ${phrase}`}
-        heading="Artist"
-        rows={artists}
-      />
-      <TopListCard
-        title={`Top Albums · ${phrase}`}
-        heading="Album"
-        rows={albums}
-        withArtist
-        empty="None of these Listens have an album name."
-      />
-      <TopListCard
-        title={`Top Tracks · ${phrase}`}
-        heading="Track"
-        rows={tracks}
-        withArtist
-      />
-    </>
-  );
-}
-
-function TopListCard({
-  title,
-  heading,
-  rows,
-  withArtist = false,
-  empty,
-}: {
-  title: string;
-  heading: string;
-  rows: TopRow[];
-  withArtist?: boolean;
-  empty?: string;
-}) {
-  return (
-    <Card withBorder>
-      <Stack gap="sm">
-        <Title order={2} size="h3">
-          {title}
-        </Title>
-        {rows.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            {empty}
-          </Text>
-        ) : (
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>#</Table.Th>
-                <Table.Th>{heading}</Table.Th>
-                {withArtist && <Table.Th>Artist</Table.Th>}
-                <Table.Th ta="right">Listens</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {rows.map((row, index) => (
-                <Table.Tr key={row.key}>
-                  <Table.Td>{index + 1}</Table.Td>
-                  <Table.Td>{row.name}</Table.Td>
-                  {withArtist && <Table.Td>{row.artist}</Table.Td>}
-                  <Table.Td ta="right">{row.listens.toLocaleString()}</Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        )}
       </Stack>
     </Card>
   );
