@@ -18,6 +18,7 @@ import type { ToolRow } from "@/core/ask";
 import type { ConversationMessage } from "@/core/conversation-message";
 import { COULDNT_ANSWER } from "@/core/messages";
 import { type Answer, askLoom } from "@/server/conversation";
+import { AnswerText } from "@/ui/AnswerText";
 import { ThinkingDots } from "@/ui/ThinkingDots";
 import classes from "./Conversation.module.css";
 
@@ -117,9 +118,7 @@ export function ConversationPage() {
                       {turn.answer.notice}
                     </Text>
                   )}
-                  <Text style={{ whiteSpace: "pre-wrap" }}>
-                    {turn.answer.text}
-                  </Text>
+                  <AnswerText text={turn.answer.text} />
                   <ToolCalls toolCalls={turn.answer.toolCalls} />
                 </Stack>
               ) : (

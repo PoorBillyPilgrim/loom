@@ -244,6 +244,47 @@ describe("Conversation turns", () => {
       "Loom answeredLoom couldn't answer that.",
     ]);
   });
+  it("renders Loom's answer as Markdown, and leaves the question and notice as typed", async () => {
+    asking.mockResolvedValueOnce(
+      answered({
+        text: "**Geese**",
+        notice: "Couldn't fetch **new** Listens.",
+      }),
+    );
+    renderPage();
+
+    await ask("Who's **top**?");
+    await waitFor(() => expect(turns()).toHaveLength(2));
+
+    expect(turns()).toEqual([
+      "You askedWho's **top**?",
+      "Loom answeredCouldn't fetch **new** Listens.Geese",
+    ]);
+    expect(screen.getByText("Geese").tagName).toBe("STRONG");
+  });
+
+  it("sends the model its earlier answers word for word, Markdown included", async () => {
+    asking
+      .mockResolvedValueOnce(answered({ text: "**Geese**, then *Radiohead*." }))
+      .mockResolvedValueOnce(answered({ text: "Big Thief." }));
+    renderPage();
+
+    await ask("Who did I listen to most?");
+    await waitFor(() => expect(turns()).toHaveLength(2));
+    await ask("And last month?");
+    await screen.findByText("Big Thief.");
+
+    expect(asking).toHaveBeenLastCalledWith({
+      data: {
+        messages: [
+          { role: "user", content: "Who did I listen to most?" },
+          { role: "assistant", content: "**Geese**, then *Radiohead*." },
+          { role: "user", content: "And last month?" },
+        ],
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      },
+    });
+  });
 });
 
 describe("Conversation scrolling and focus", () => {
