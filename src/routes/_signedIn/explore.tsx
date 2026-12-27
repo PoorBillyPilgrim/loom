@@ -25,7 +25,6 @@ import {
 } from "@/core/errors";
 import type { Seed } from "@/core/seeds";
 import { seedCandidatesQuery } from "@/queries/seeds";
-import { getLoginState } from "@/server/session";
 import type { SpotifyTimeRange } from "@/core/time-range";
 import {
   ExploreSearch,
@@ -96,7 +95,7 @@ const SEEDS_FAILED = (
   <Alert color="red">Loading Seeds failed. Try again.</Alert>
 );
 
-export const Route = createFileRoute("/explore")({
+export const Route = createFileRoute("/_signedIn/explore")({
   validateSearch: ExploreSearch,
   search: {
     middlewares: [
@@ -104,10 +103,6 @@ export const Route = createFileRoute("/explore")({
     ],
   },
   loaderDeps: ({ search }) => ({ q: search.q, timeRange: search.time_range }),
-  beforeLoad: async () => {
-    const { loggedIn } = await getLoginState();
-    if (!loggedIn) throw redirect({ to: "/" });
-  },
   loader: async ({ context, deps }) => {
     const result = await context.queryClient.query(
       seedCandidatesQuery(deps.q, deps.timeRange),

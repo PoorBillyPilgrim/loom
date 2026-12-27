@@ -56,6 +56,7 @@ export function browserImportChains(
   entry: string,
   forbidden: (module: string) => boolean,
 ): string[] {
+  if (!(entry in SOURCES)) throw new Error(`No module at ${entry}`);
   const chains: string[] = [];
   const seen = new Set<string>();
 

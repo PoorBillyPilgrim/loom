@@ -11,18 +11,12 @@ import {
   VisuallyHidden,
 } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
-import {
-  Link,
-  createFileRoute,
-  redirect,
-  useNavigate,
-} from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { StatRow } from "@/core/ask";
 import type { ConversationMessage } from "@/core/conversation-message";
 import { COULDNT_ANSWER } from "@/core/messages";
 import { type Answer, askLoom } from "@/server/conversation";
-import { getLoginState } from "@/server/session";
 import { LogoutButton } from "@/ui/LogoutButton";
 import { ThinkingDots } from "@/ui/ThinkingDots";
 
@@ -30,11 +24,7 @@ type Turn = { question: string; answer?: Answer };
 
 const NO_ANSWER: Answer = { text: COULDNT_ANSWER, toolCalls: [] };
 
-export const Route = createFileRoute("/conversation")({
-  beforeLoad: async () => {
-    const { loggedIn } = await getLoginState();
-    if (!loggedIn) throw redirect({ to: "/" });
-  },
+export const Route = createFileRoute("/_signedIn/conversation")({
   component: ConversationPage,
 });
 
