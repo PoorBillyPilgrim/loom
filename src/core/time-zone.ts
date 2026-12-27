@@ -13,3 +13,4 @@ function isTimeZone(zone: string) {
 export const TimeZone = type("string").narrow(
   (zone, ctx) => isTimeZone(zone) || ctx.mustBe("a time zone"),
 );
+export type TimeZone = typeof TimeZone.infer;

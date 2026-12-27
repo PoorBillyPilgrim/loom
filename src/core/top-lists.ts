@@ -1,6 +1,7 @@
 import type { LoomContext } from "@/core/context";
 import { rangeBounds, type Range } from "@/core/range";
 import { tidy } from "@/core/tidy";
+import type { TimeZone } from "@/core/time-zone";
 
 // artist is null for top Artists. key is the MBID, or "name:" and the tidied name, e.g. "name:paleharbor/lowtidehymns"
 export type TopRow = {
@@ -181,7 +182,7 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 export async function topLists(
   ctx: LoomContext,
   range: Range,
-  timeZone: string,
+  timeZone: TimeZone,
 ): Promise<TopLists> {
   const bounds = rangeBounds(range, timeZone, ctx.now);
   const params = [

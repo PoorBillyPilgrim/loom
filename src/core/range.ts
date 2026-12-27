@@ -1,4 +1,5 @@
 import { type } from "arktype";
+import type { TimeZone } from "@/core/time-zone";
 
 export const Range = type(
   "'this_week' | 'last_7_days' | 'this_month' | 'last_30_days' | 'this_year' | 'last_365_days' | 'all_time'",
@@ -102,7 +103,7 @@ function firstDay(range: Exclude<Range, "all_time">, today: LocalDate) {
 /** When a Range starts and ends in the Listener's time zone, or null for all time */
 export function rangeBounds(
   range: Range,
-  timeZone: string,
+  timeZone: TimeZone,
   now: Date,
 ): { start: Date; end: Date } | null {
   if (range === "all_time") return null;
