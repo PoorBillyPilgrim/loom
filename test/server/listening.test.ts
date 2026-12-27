@@ -237,6 +237,7 @@ describe("topListsAsListener", () => {
             name: "Pale Harbor",
             artist: null,
             listens: 2,
+            mbid: null,
           },
         ],
         albums: [
@@ -245,6 +246,7 @@ describe("topListsAsListener", () => {
             name: "Low Tide Hymns",
             artist: "Pale Harbor",
             listens: 2,
+            mbid: null,
           },
         ],
         tracks: [
@@ -253,6 +255,7 @@ describe("topListsAsListener", () => {
             name: "Lanterns",
             artist: "Pale Harbor",
             listens: 2,
+            mbid: null,
           },
         ],
       },

@@ -23,7 +23,9 @@ const fetching = vi.mocked(fetchListens as () => Promise<Result<ListensFetch>>);
 const topArtist = (name: string): Result<TopLists> => ({
   ok: true,
   value: {
-    artists: [{ key: `name:${name}`, name, artist: null, listens: 1 }],
+    artists: [
+      { key: `name:${name}`, name, artist: null, listens: 1, mbid: null },
+    ],
     albums: [],
     tracks: [],
   },

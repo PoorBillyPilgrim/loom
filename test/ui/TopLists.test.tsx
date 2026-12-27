@@ -26,6 +26,7 @@ const row = (
   name,
   artist,
   listens,
+  mbid: null,
 });
 
 const LISTS: TopLists = {

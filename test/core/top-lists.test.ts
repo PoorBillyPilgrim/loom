@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { LoomContext } from "@/core/context";
 import type { Range } from "@/core/range";
-import { topLists, type TopRow } from "@/core/top-lists";
+import { topList, topLists, type TopRow } from "@/core/top-lists";
 import { getDb } from "@/db/client";
 import { plays } from "@/db/schema";
 import { insertListener } from "../helpers/auth";
@@ -83,6 +83,10 @@ function context(listenerId = "alice"): LoomContext {
 
 function listsFor(range: Range = "all_time", listenerId = "alice") {
   return topLists(context(listenerId), range, LOS_ANGELES);
+}
+
+function listFor(list: "artists" | "albums" | "tracks", count: number) {
+  return topList(context(), list, "all_time", LOS_ANGELES, count);
 }
 
 // e.g. [["Big Thief", 3]] for Artists, [["Two Hands", "Big Thief", 3]] for Albums and Tracks
@@ -189,6 +193,7 @@ describe("counting", () => {
         name: "Simon & Garfunkel",
         artist: null,
         listens: 1,
+        mbid: null,
       },
     ]);
   });
@@ -203,7 +208,13 @@ describe("counting", () => {
     await play({ ...bigThief, source: "listenbrainz" });
 
     expect((await listsFor()).artists).toEqual([
-      { key: BIG_THIEF, name: "Big Thief", artist: null, listens: 2 },
+      {
+        key: BIG_THIEF,
+        name: "Big Thief",
+        artist: null,
+        listens: 2,
+        mbid: BIG_THIEF,
+      },
     ]);
   });
 
@@ -220,6 +231,97 @@ describe("counting", () => {
   });
 });
 
+describe("one Top List, with a count", () => {
+  it.each(["artists", "albums", "tracks"] as const)(
+    "returns as many %s as asked for, most recent first on a tie",
+    async list => {
+      for (let i = 1; i <= 30; i += 1) {
+        await play({
+          artist: `Artist ${i}`,
+          track: `Track ${i}`,
+          album: `Album ${i}`,
+        });
+      }
+
+      const rows = await listFor(list, 25);
+
+      expect(rows).toHaveLength(25);
+      expect(rows[0].name).toMatch(/ 30$/);
+      expect(rows[24].name).toMatch(/ 6$/);
+    },
+  );
+
+  it.each(["artists", "albums", "tracks"] as const)(
+    "returns the page's %s in the page's order, just more of them",
+    async list => {
+      // Ties, MBIDs, a name-only Listen joining an MBID group, and more than 10 groups
+      await playTimes(3, {
+        artist: "Big Thief",
+        track: "Not",
+        album: "Two Hands",
+        artistMbids: [BIG_THIEF],
+        artistNames: ["Big Thief"],
+        recordingMbid: NOT,
+        releaseGroupMbid: TWO_HANDS_GROUP,
+      });
+      await play({ artist: "big thief", track: "not", album: "two hands" });
+      await playTimes(2, { ...UNDER_PRESSURE_PLAY, album: "Hot Space" });
+      for (let i = 1; i <= 12; i += 1) {
+        await play({
+          artist: `Artist ${i}`,
+          track: `Track ${i}`,
+          album: `Album ${i}`,
+        });
+      }
+
+      const rows = await listFor(list, 25);
+      const page = (await listsFor())[list];
+
+      expect(page).toHaveLength(10);
+      expect(rows.length).toBeGreaterThan(10);
+      expect(rows.slice(0, 10)).toEqual(page);
+    },
+  );
+});
+
+describe("MusicBrainz IDs", () => {
+  it("carries each Top List row's MBID, or null for a name-only group", async () => {
+    await playTimes(2, {
+      artist: "Big Thief",
+      track: "Not",
+      album: "Two Hands",
+      artistMbids: [BIG_THIEF],
+      artistNames: ["Big Thief"],
+      recordingMbid: NOT,
+      releaseGroupMbid: TWO_HANDS_GROUP,
+    });
+    // Joins the MBID groups by name. Earlier, so the shown names stay the MBID Listens'
+    await play({
+      artist: "big thief",
+      track: "not",
+      album: "two hands",
+      at: "2026-12-01T12:00:00Z",
+    });
+    await play({ artist: "Pale Harbor", track: "Lanterns", album: "Low Tide" });
+
+    const lists = await listsFor();
+    const mbids = (rows: TopRow[]) => rows.map(row => [row.name, row.mbid]);
+
+    expect(mbids(lists.artists)).toEqual([
+      ["Big Thief", BIG_THIEF],
+      ["Pale Harbor", null],
+    ]);
+    expect(mbids(lists.albums)).toEqual([
+      ["Two Hands", TWO_HANDS_GROUP],
+      ["Low Tide", null],
+    ]);
+    expect(mbids(lists.tracks)).toEqual([
+      ["Not", NOT],
+      ["Lanterns", null],
+    ]);
+  });
+});
+
 describe("grouping", () => {
   it("joins a name-only Artist to the one MBID Artist with that tidied name", async () => {
     await play({ artist: "sigur ros" });
@@ -230,7 +332,13 @@ describe("grouping", () => {
     });
 
     expect((await listsFor()).artists).toEqual([
-      { key: SIGUR_ROS, name: "Sigur Rós", artist: null, listens: 3 },
+      {
+        key: SIGUR_ROS,
+        name: "Sigur Rós",
+        artist: null,
+        listens: 3,
+        mbid: SIGUR_ROS,
+      },
     ]);
   });
 
@@ -348,12 +456,19 @@ describe("Artist names before matching fills them", () => {
     await play(UNDER_PRESSURE_PLAY);
 
     expect((await listsFor()).artists).toEqual([
-      { key: QUEEN, name: "Queen & David Bowie", artist: null, listens: 1 },
+      {
+        key: QUEEN,
+        name: "Queen & David Bowie",
+        artist: null,
+        listens: 1,
+        mbid: QUEEN,
+      },
       {
         key: DAVID_BOWIE,
         name: "Queen & David Bowie",
         artist: null,
         listens: 1,
+        mbid: DAVID_BOWIE,
       },
     ]);
   });
