@@ -21,8 +21,6 @@ export const fetchListens = createServerFn({ method: "POST" }).handler(() =>
 // Ranges are in the Listener's time zone, which only the browser knows
 export const topListsInput = type({ range: Range, timeZone: TimeZone });
 
-export type TopListsInput = typeof topListsInput.infer;
-
 export const getTopLists = createServerFn({ method: "GET" })
   .validator(topListsInput)
   .handler(({ data }) => topListsAsListener(getRequest(), data));
