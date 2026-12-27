@@ -107,5 +107,6 @@ function systemPrompt(now: Date, timeZone: string) {
     `Today is ${weekday} ${date}. The Listener's time zone is ${timeZone}.`,
     "Answer only from what your tools return. Each tool takes one of the Listening page's Ranges, counted in the Listener's time zone.",
     "If a tool says there are no Listens in a Range, say so.",
+    "Format answers in Markdown: short paragraphs, lists, bold and tables. No headings, links or images.",
   ].join("\n");
 }

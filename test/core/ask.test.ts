@@ -276,6 +276,16 @@ describe("Asking without a tool call", () => {
     },
   );
 
+  it("tells the model which Markdown the page renders", async () => {
+    const requests = ollamaReplies([noToolCall]);
+
+    await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(requests[0].messages[0].content).toContain(
+      "Format answers in Markdown: short paragraphs, lists, bold and tables. No headings, links or images.",
+    );
+  });
+
   it("no longer tells the model about ListenBrainz's ranges or stats", async () => {
     const requests = ollamaReplies([noToolCall]);
 
