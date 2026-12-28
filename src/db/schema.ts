@@ -133,3 +133,52 @@ export const playLookups = sqliteTable(
     }),
   ],
 );
+
+/** Catalog Items suggested to a Listener, one per Artist's MusicBrainz ID so Reasons from several Seeds merge */
+export const recommendations = sqliteTable(
+  "recommendations",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    listenerId: text("listener_id")
+      .notNull()
+      .references(() => listeners.id, { onDelete: "cascade" }),
+    mbid: text("mbid").notNull(),
+    // The Source's name for the Artist, from MusicBrainz. Never Spotify's
+    name: text("name").notNull(),
+    // Null when the Artist is Not on Spotify
+    spotifyId: text("spotify_id"),
+    triage: text("triage", {
+      enum: ["untriaged", "kept", "dismissed", "snoozed"],
+    })
+      .notNull()
+      .default("untriaged"),
+  },
+  table => [
+    unique("recommendations_listener_mbid_unique").on(
+      table.listenerId,
+      table.mbid,
+    ),
+  ],
+);
+
+/** Why a Source suggested a Recommendation, e.g. ListenBrainz: similar to Big Thief */
+export const reasons = sqliteTable(
+  "reasons",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    recommendationId: integer("recommendation_id")
+      .notNull()
+      .references(() => recommendations.id, { onDelete: "cascade" }),
+    source: text("source", { enum: ["listenbrainz"] }).notNull(),
+    seedMbid: text("seed_mbid").notNull(),
+    seedName: text("seed_name").notNull(),
+    addedAt: integer("added_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  table => [
+    unique("reasons_recommendation_source_seed_unique").on(
+      table.recommendationId,
+      table.source,
+      table.seedMbid,
+    ),
+  ],
+);

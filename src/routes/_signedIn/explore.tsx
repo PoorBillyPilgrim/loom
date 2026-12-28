@@ -56,6 +56,7 @@ const SEED_ERRORS: Record<
     | "ollama_unavailable"
     | "not_owner"
     | "musicbrainz_unavailable"
+    | "musicbrainz_no_match"
   >,
   ReactNode
 > = {
@@ -161,7 +162,8 @@ function Explore() {
         ) : isListenBrainzError(result.error) ||
           result.error === "ollama_unavailable" ||
           result.error === "not_owner" ||
-          result.error === "musicbrainz_unavailable" ? (
+          result.error === "musicbrainz_unavailable" ||
+          result.error === "musicbrainz_no_match" ? (
           SEEDS_FAILED
         ) : (
           SEED_ERRORS[result.error]

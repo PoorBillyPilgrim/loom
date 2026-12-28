@@ -20,18 +20,25 @@ export type SpotifySearchLog = {
 /**
  * Spotify's artist search, answering in the shape of search-artists.json.
  * Each query finds one artist named as the query, unless `results` lists the names Spotify finds for it.
+ * `fail` picks searches (0-based) to answer with its response instead.
  */
 export function spotifyArtistSearch(
   results: Record<string, string[]> = {},
+  {
+    fail = () => undefined,
+  }: { fail?: (call: number) => Response | undefined } = {},
 ): SpotifySearchLog {
   const log: SpotifySearchLog = { requests: [] };
   network.use(
     http.get(SEARCH_URL, ({ request }) => {
       const params = Object.fromEntries(new URL(request.url).searchParams);
+      const call = log.requests.length;
       log.requests.push({
         authorization: request.headers.get("Authorization"),
         params,
       });
+      const failure = fail(call);
+      if (failure) return failure;
       const names = results[params.q] ?? [params.q];
       const items = names.map((name, nth) => {
         const id = spotifyIdFor(name, nth);
