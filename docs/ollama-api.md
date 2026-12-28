@@ -1,6 +1,6 @@
 # Ollama API
 
-How Ollama's API behaves where Loom depends on it. `ask()` sends a Listener's Conversation to a local model in Ollama, and the model calls Loom's Top List tools. See `src/ollama/client.ts` and `src/core/ask.ts`.
+How Ollama's API behaves where Loom depends on it. `ask()` sends a Listener's Chat to a local model in Ollama, and the model calls Loom's Top List tools. See `src/ollama/client.ts` and `src/core/ask.ts`.
 
 Written from Ollama's docs on 2026-11-30, before Loom had a real recording. Check it against real replies once they're recorded.
 

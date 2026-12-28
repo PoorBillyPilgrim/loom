@@ -1,6 +1,6 @@
 import type { LoomErrorCode } from "@/core/errors";
 
-/** Plain messages for errors that reach the Listener as text, e.g. in a Conversation */
+/** Plain messages for errors that reach the Listener as text, e.g. in a Chat */
 export const MESSAGES = {
   listenbrainz_rate_limited: "ListenBrainz is busy. Try again in a minute.",
   listenbrainz_unavailable: "ListenBrainz isn't responding. Try again later.",

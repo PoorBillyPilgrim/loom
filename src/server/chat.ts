@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { type } from "arktype";
 import type { ToolRow } from "@/core/ask";
-import { conversationMessage } from "@/core/conversation-message";
+import { chatMessage } from "@/core/chat-message";
 import { TimeZone } from "@/core/time-zone";
 import { answerAsListener } from "@/server/answer-as-listener";
 
@@ -15,14 +15,14 @@ export type Answer = {
 };
 
 // Only the Listener's questions and Loom's answers. System and tool messages come from Loom alone
-export const conversationInput = type({
-  messages: conversationMessage.onUndeclaredKey("delete").array(),
+export const chatInput = type({
+  messages: chatMessage.onUndeclaredKey("delete").array(),
   timeZone: TimeZone,
 });
 
-export type ConversationInput = typeof conversationInput.infer;
+export type ChatInput = typeof chatInput.infer;
 
 // The page imports this file, so the handler's server-only code stays in answer-as-listener.ts
 export const askLoom = createServerFn({ method: "POST" })
-  .validator(conversationInput)
+  .validator(chatInput)
   .handler(({ data }) => answerAsListener(getRequest(), data));

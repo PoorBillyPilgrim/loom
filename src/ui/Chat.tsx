@@ -15,28 +15,28 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import type { ToolRow } from "@/core/ask";
-import type { ConversationMessage } from "@/core/conversation-message";
+import type { ChatMessage } from "@/core/chat-message";
 import { COULDNT_ANSWER } from "@/core/messages";
-import { type Answer, askLoom } from "@/server/conversation";
+import { type Answer, askLoom } from "@/server/chat";
 import { AnswerText } from "@/ui/AnswerText";
 import { ThinkingDots } from "@/ui/ThinkingDots";
-import classes from "./Conversation.module.css";
+import classes from "./Chat.module.css";
 
 type Turn = { question: string; answer?: Answer };
 
 const NO_ANSWER: Answer = { text: COULDNT_ANSWER, toolCalls: [] };
 
-// The model remembers nothing between questions, so each one sends the whole Conversation
-function toMessages(turns: Turn[]): ConversationMessage[] {
+// The model remembers nothing between questions, so each one sends the whole Chat
+function toMessages(turns: Turn[]): ChatMessage[] {
   return turns.flatMap(({ question, answer }) => [
     { role: "user" as const, content: question },
     ...(answer ? [{ role: "assistant" as const, content: answer.text }] : []),
   ]);
 }
 
-export function ConversationPage() {
+export function ChatPage() {
   const navigate = useNavigate();
-  // Kept in memory only. Reloading or leaving the page starts a new Conversation
+  // Kept in memory only. Reloading or leaving the page starts a new Chat
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
   const newestQuestion = useRef<HTMLDivElement>(null);
@@ -51,7 +51,7 @@ export function ConversationPage() {
     );
 
   const send = useMutation({
-    mutationFn: (messages: ConversationMessage[]) =>
+    mutationFn: (messages: ChatMessage[]) =>
       askLoom({
         data: {
           messages,
@@ -82,7 +82,7 @@ export function ConversationPage() {
   return (
     <Container size="sm" pt="xl" pb={0}>
       <Stack gap="lg">
-        <Title order={1}>Conversation</Title>
+        <Title order={1}>Chat</Title>
         {turns.length === 0 && (
           <Text c="dimmed">
             Ask about your listening, e.g. “Who have I listened to most this

@@ -5,13 +5,13 @@ import {
   TOOL_DEFINITIONS,
 } from "@/core/ask-tools";
 import { listenBrainzCredentials } from "@/core/connections";
-import type { ConversationMessage } from "@/core/conversation-message";
+import type { ChatMessage } from "@/core/chat-message";
 import type { LoomContext } from "@/core/context";
 import { LoomError } from "@/core/errors";
 import { COULDNT_ANSWER, MESSAGES, messageFor } from "@/core/messages";
 import { chat, type OllamaMessage, type Usage } from "@/ollama/client";
 
-export type { ConversationMessage, ToolCall, ToolRow };
+export type { ChatMessage, ToolCall, ToolRow };
 
 export type AskResult = {
   answer: string;
@@ -24,12 +24,12 @@ const MAX_ROUNDS = 5;
 // The model gets one chance to fix an unknown tool or invalid arguments
 const MAX_FAILED_CALLS = 1;
 
-/** Answers the Listener's Conversation from their Top Lists, with a local model in Ollama */
+/** Answers the Listener's Chat from their Top Lists, with a local model in Ollama */
 export async function ask(
   ctx: LoomContext,
-  messages: ConversationMessage[],
+  messages: ChatMessage[],
   timeZone: string,
-  // e.g. to show reasoning while it's written. request counts Ollama requests in the Conversation, from 1
+  // e.g. to show reasoning while it's written. request counts Ollama requests in the Chat, from 1
   { onThinking }: { onThinking?: (text: string, request: number) => void } = {},
 ): Promise<AskResult> {
   const result: AskResult = {
@@ -44,7 +44,7 @@ export async function ask(
     return { ...result, answer: MESSAGES.listenbrainz_not_connected };
   }
 
-  const conversation: OllamaMessage[] = [
+  const ollamaMessages: OllamaMessage[] = [
     { role: "system", content: systemPrompt(ctx.now, timeZone) },
     ...messages,
   ];
@@ -55,7 +55,7 @@ export async function ask(
     for (;;) {
       const request = result.usage.requests + 1;
       const { message, usage } = await chat(ctx.env, {
-        messages: conversation,
+        messages: ollamaMessages,
         tools: TOOL_DEFINITIONS,
         onThinking: onThinking && (text => onThinking(text, request)),
       });
@@ -71,7 +71,7 @@ export async function ask(
       if (rounds === MAX_ROUNDS) return { ...result, answer: COULDNT_ANSWER };
       rounds += 1;
 
-      conversation.push(message);
+      ollamaMessages.push(message);
       for (const call of message.tool_calls) {
         const { toolCall, content } = await runToolCall(ctx, timeZone, call);
         result.toolCalls.push(toolCall);
@@ -84,7 +84,11 @@ export async function ask(
             return { ...result, answer: COULDNT_ANSWER };
           }
         }
-        conversation.push({ role: "tool", tool_name: toolCall.name, content });
+        ollamaMessages.push({
+          role: "tool",
+          tool_name: toolCall.name,
+          content,
+        });
       }
     }
   } catch (error) {
