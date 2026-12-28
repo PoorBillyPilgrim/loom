@@ -69,7 +69,7 @@ _Avoid_: Side, rolling, calendar
 ## Chat
 
 **Chat**:
-A Listener asking Loom about their listening in their own words. Loom answers from their Listens and can start Explorations for them.
+A Listener asking Loom about their listening in their own words. Loom answers only from what it looks up about their Listens, and can start Explorations for them. It may talk about music from what its model knows, but keeps that apart from the counts and never recommends from it.
 _Avoid_: Conversation, search, query, prompt
 
 ## Recommendations
