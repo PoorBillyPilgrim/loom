@@ -1,5 +1,5 @@
-import { DEFAULT_THEME } from "@mantine/core";
-import { render } from "@testing-library/react";
+import { DEFAULT_THEME, NavLink } from "@mantine/core";
+import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LoomProvider } from "@/ui/LoomProvider";
 
@@ -67,5 +67,20 @@ describe("LoomProvider", () => {
     expect(injectedCss()).toContain(
       "--mantine-font-family-headings: 'PT Serif', Georgia, serif",
     );
+  });
+
+  // Hover and selected highlights are both the link's own background, so one radius covers both
+  it("rounds sidebar links' highlight, selected or not", () => {
+    render(
+      <LoomProvider>
+        <NavLink href="/listening" label="Listening" active />
+        <NavLink href="/explore" label="Explore" />
+      </LoomProvider>,
+    );
+    for (const name of ["Listening", "Explore"]) {
+      expect(screen.getByRole("link", { name }).style.borderRadius).toBe(
+        "var(--mantine-radius-md)",
+      );
+    }
   });
 });
