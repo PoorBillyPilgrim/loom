@@ -31,6 +31,8 @@ Work on issues in a branch named `<prefix>/<short-topic>`, e.g. `feat/link-liste
 - `docs/`: ADRs, glossary and other docs only
 - `chore/`: tooling, config and dependencies
 
+Dependabot opens its own pull requests with the `dependencies` label, which puts them under Dependencies in the release notes. CI (`.github/workflows/ci.yml`) must pass before a pull request merges.
+
 Group issues that make one coherent change into one branch and pull request, with a `Closes #N` line per issue. Changes reach `main` by merging the pull request, since release notes only list merged pull requests. Write the pull request title as its release-note line. Add the `breaking` label by hand when a change drops or reinterprets stored data, or needs a re-import or reconnect.
 
 ## Planning

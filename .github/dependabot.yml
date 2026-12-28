@@ -1,0 +1,50 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+    # Wait for broken or hijacked releases to be pulled before proposing them
+    cooldown:
+      default-days: 7
+      semver-patch-days: 3
+    # Node is upgraded by hand, and its types follow it
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    # A dependency joins the first group it matches. Majors outside these families get their own pull request
+    groups:
+      # Router and Start release together and are pinned exactly
+      tanstack:
+        patterns: ["@tanstack/*"]
+      # These families only upgrade a major version together
+      react:
+        patterns: [react, react-dom, "@types/react", "@types/react-dom"]
+        update-types: [major]
+      mantine:
+        patterns: ["@mantine/*", postcss-preset-mantine]
+        update-types: [major]
+      eslint:
+        patterns: [eslint, "@eslint/js", typescript-eslint]
+        update-types: [major]
+      vitest:
+        patterns: [vitest, "@cloudflare/vitest-plugin"]
+        update-types: [major]
+      app:
+        dependency-type: production
+        update-types: [minor, patch]
+      tooling:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies]
+    cooldown:
+      default-days: 7
