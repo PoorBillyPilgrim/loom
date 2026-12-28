@@ -48,11 +48,14 @@ const SPOTIFY_MESSAGES: Record<string, { color: string; text: string }> = {
   failed: { color: "red", text: "Connecting Spotify failed. Try again." },
 };
 
-// Seeds come from Spotify, so ListenBrainz, Ollama and Owner-only errors never reach Explore yet
+// Seeds come from Spotify, so ListenBrainz, MusicBrainz, Ollama and Owner-only errors never reach Explore yet
 const SEED_ERRORS: Record<
   Exclude<
     LoomErrorCode,
-    ListenBrainzErrorCode | "ollama_unavailable" | "not_owner"
+    | ListenBrainzErrorCode
+    | "ollama_unavailable"
+    | "not_owner"
+    | "musicbrainz_unavailable"
   >,
   ReactNode
 > = {
@@ -157,7 +160,8 @@ function Explore() {
           </>
         ) : isListenBrainzError(result.error) ||
           result.error === "ollama_unavailable" ||
-          result.error === "not_owner" ? (
+          result.error === "not_owner" ||
+          result.error === "musicbrainz_unavailable" ? (
           SEEDS_FAILED
         ) : (
           SEED_ERRORS[result.error]

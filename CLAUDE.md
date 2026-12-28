@@ -20,6 +20,8 @@ Read `docs/listenbrainz-api.md` before writing code that calls ListenBrainz.
 
 Read `docs/ollama-api.md` before writing code that calls Ollama.
 
+Read `docs/musicbrainz-api.md` before writing code that calls MusicBrainz.
+
 ## Branches and pull requests
 
 Work on issues in a branch named `<prefix>/<short-topic>`, e.g. `feat/link-listenbrainz`. The prefix sets the pull request's label, and the label sets its section in the release notes (`.github/labeler.yml`, `.github/release.yml`):

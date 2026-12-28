@@ -78,6 +78,17 @@ With `inc=artist`, each recording also has `artist`: `name` (the whole credit, e
 
 `npm run record:listenbrainz-lookup` re-records both fixtures with the Owner's token from the local D1. It saves only the answers.
 
+## Similar artists
+
+An Exploration asks for artists similar to the Seed with `GET https://labs.api.listenbrainz.org/similar-artists/json?artist_mbids=<mbid>&algorithm=session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30` (ADR 0009). It's on the labs host, undocumented and experimental, so it stays inside the ListenBrainz client (`listenBrainzLabsGet`). Checked live on 2026-12-28. Recorded copies are in `test/fixtures/listenbrainz/similar-artists/`.
+
+- Only the Seed's MBID is sent. **No token**, so a Listener without a ListenBrainz Connection can still explore.
+- The answer is a flat array of up to 100 artists, highest `score` first, each `{ artist_mbid, name, comment, type, gender, score, reference_mbid }`. `name` is the MusicBrainz name. `reference_mbid` is the Seed's MBID.
+- The Seed wasn't in its own list, but Loom leaves it out anyway. Loom keeps the top 20 by score.
+- An MBID ListenBrainz has no data for, e.g. a made-up one, gets a 200 with `[]`.
+- No `X-RateLimit-*` headers came back.
+- A 429 shows "ListenBrainz is busy. Try again in a minute." A 5xx, a 404, the browser check, or an answer of another shape shows "ListenBrainz isn't responding. Try again later."
+
 ## Recording fixtures
 
 Fixtures live in `test/fixtures/listenbrainz/`. Never commit a token: send it only in the header, and check that the response doesn't echo it.
@@ -87,3 +98,13 @@ curl -s -H "User-Agent: Loom/0.1.0 ( https://github.com/PoorBillyPilgrim/loom )"
   -H "Authorization: Token $LB_TOKEN" \
   https://api.listenbrainz.org/1/validate-token
 ```
+
+The similar-artists fixtures need no token:
+
+```sh
+curl -s -H "User-Agent: Loom/0.3.0 ( https://github.com/PoorBillyPilgrim/loom )" \
+  "https://labs.api.listenbrainz.org/similar-artists/json?artist_mbids=9f81247f-7f57-42f3-a8ba-75bef554e591&algorithm=session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30" \
+  > test/fixtures/listenbrainz/similar-artists/big-thief.json
+```
+
+`mitski.json` uses Mitski's MBID, `fa58cf24-0e44-421d-8519-8bf461dcfaa5`. Run `npx prettier --write` on each file.
