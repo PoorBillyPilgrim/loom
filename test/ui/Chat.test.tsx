@@ -10,12 +10,12 @@ import {
   vi,
 } from "vitest";
 import type { Result } from "@/core/errors";
-import { type Answer, askLoom } from "@/server/conversation";
-import { ConversationPage } from "@/ui/Conversation";
+import { type Answer, askLoom } from "@/server/chat";
+import { ChatPage } from "@/ui/Chat";
 import { renderAt } from "../helpers/render";
 
 // The page talks to the server through server functions, which don't run here
-vi.mock("@/server/conversation", () => ({ askLoom: vi.fn() }));
+vi.mock("@/server/chat", () => ({ askLoom: vi.fn() }));
 
 const asking = vi.mocked(
   askLoom as (input: unknown) => Promise<Result<Answer>>,
@@ -44,7 +44,7 @@ function heldAnswer() {
 }
 
 function renderPage() {
-  return renderAt("/conversation", <ConversationPage />);
+  return renderAt("/chat", <ChatPage />);
 }
 
 async function ask(question: string) {
@@ -62,8 +62,16 @@ const turns = () =>
     .queryAllByText(/^(You asked|Loom answered)$/)
     .map(label => label.parentElement?.textContent ?? "");
 
-describe("Conversation page", () => {
-  it("sends the whole Conversation in the browser's time zone", async () => {
+describe("Chat page", () => {
+  it("is titled Chat", async () => {
+    renderPage();
+
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(
+      "Chat",
+    );
+  });
+
+  it("sends the whole Chat in the browser's time zone", async () => {
     asking
       .mockResolvedValueOnce(answered({ text: "Big Thief." }))
       .mockResolvedValueOnce(answered({ text: "Radiohead." }));
@@ -177,7 +185,7 @@ describe("Conversation page", () => {
   });
 });
 
-describe("Conversation turns", () => {
+describe("Chat turns", () => {
   it("labels each question and answer for screen readers, in order", async () => {
     asking
       .mockResolvedValueOnce(answered({ text: "Big Thief." }))
@@ -287,7 +295,7 @@ describe("Conversation turns", () => {
   });
 });
 
-describe("Conversation scrolling and focus", () => {
+describe("Chat scrolling and focus", () => {
   // happy-dom lays nothing out, so scrolling does nothing but can be watched
   let scroll: MockInstance<Element["scrollIntoView"]>;
 

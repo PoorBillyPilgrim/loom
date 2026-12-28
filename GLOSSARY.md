@@ -66,11 +66,11 @@ _Avoid_: Period, unit
 The second choice in picking a Range: this, counting from the start of the week, month or year, or last, counting back 7, 30 or 365 days from today. All time has no Anchor to choose.
 _Avoid_: Side, rolling, calendar
 
-## Conversations
+## Chat
 
-**Conversation**:
+**Chat**:
 A Listener asking Loom about their listening in their own words. Loom answers from their Listens and can start Explorations for them.
-_Avoid_: Chat, search, query, prompt
+_Avoid_: Conversation, search, query, prompt
 
 ## Recommendations
 

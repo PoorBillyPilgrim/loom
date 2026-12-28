@@ -10,7 +10,7 @@ The `@cloudflare/vite-plugin` can be used to monitor Network requests. Navigate 
 
 ## Asking Loom
 
-`npm run ask` puts questions to a local model in Ollama, as the Owner, before Loom has a Conversation page. It's for trying questions and comparing models.
+`npm run ask` puts questions to a local model in Ollama, as the Owner, from the command line instead of the Chat page. It's for trying questions and comparing models.
 
 1. Install [Ollama](https://ollama.com/download) and pull the default model:
 

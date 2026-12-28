@@ -9,4 +9,4 @@ Spotify's Developer Policy and Terms (effective 2025-05-15) prohibit transferrin
 
 ## Consequences
 
-ADR 0011 makes one exception: the app owner's Streaming History, which Loom's local model may read in a Conversation.
+ADR 0011 makes one exception: the app owner's Streaming History, which Loom's local model may read in a Chat.

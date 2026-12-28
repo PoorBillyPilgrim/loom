@@ -18,16 +18,13 @@ describe("sidebarGroups", () => {
   it.each([
     ["the Owner", true],
     ["other Listeners", false],
-  ])(
-    "starts with Listening, Conversation and Explore for %s",
-    (_who, isOwner) => {
-      expect(withoutIcons(sidebarGroups(isOwner).top)).toEqual([
-        { kind: "page", label: "Listening", to: "/listening" },
-        { kind: "page", label: "Conversation", to: "/conversation" },
-        { kind: "page", label: "Explore", to: "/explore" },
-      ]);
-    },
-  );
+  ])("starts with Listening, Chat and Explore for %s", (_who, isOwner) => {
+    expect(withoutIcons(sidebarGroups(isOwner).top)).toEqual([
+      { kind: "page", label: "Listening", to: "/listening" },
+      { kind: "page", label: "Chat", to: "/chat" },
+      { kind: "page", label: "Explore", to: "/explore" },
+    ]);
+  });
 
   it("ends with Connections, Upload and Log out for the Owner", () => {
     expect(withoutIcons(sidebarGroups(true).bottom)).toEqual([

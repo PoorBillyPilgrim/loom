@@ -195,7 +195,7 @@ describe("Asking without a tool call", () => {
     expect(result.toolCalls).toEqual([]);
   });
 
-  it("sends the Conversation to the configured model, with thinking off and a set context length", async () => {
+  it("sends the Chat to the configured model, with thinking off and a set context length", async () => {
     const requests = ollamaReplies([noToolCall]);
 
     await ask(context(), [QUESTION], TIME_ZONE);
@@ -751,7 +751,7 @@ describe("When the model asks for something Loom can't run", () => {
     expect(requests).toHaveLength(2);
   });
 
-  it("counts failures across the whole Conversation, not per kind", async () => {
+  it("counts failures across the whole Chat, not per kind", async () => {
     const requests = ollamaReplies([
       askingFor(unknownTool),
       askingFor({ name: "top_artists", arguments: { range: "last_decade" } }),

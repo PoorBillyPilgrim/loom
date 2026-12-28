@@ -41,17 +41,26 @@ describe("browserImportChains", () => {
   });
 });
 
+const ROUTE_FILES = [
+  "/src/routes/__root.tsx",
+  "/src/routes/index.tsx",
+  "/src/routes/_signedIn.tsx",
+  "/src/routes/_signedIn/explore.tsx",
+  "/src/routes/_signedIn/connections.tsx",
+  "/src/routes/_signedIn/chat.tsx",
+  "/src/routes/_signedIn/upload.tsx",
+  "/src/routes/_signedIn/listening.tsx",
+];
+
 describe("Pages in the browser", () => {
-  it.each([
-    "/src/routes/__root.tsx",
-    "/src/routes/index.tsx",
-    "/src/routes/_signedIn.tsx",
-    "/src/routes/_signedIn/explore.tsx",
-    "/src/routes/_signedIn/connections.tsx",
-    "/src/routes/_signedIn/conversation.tsx",
-    "/src/routes/_signedIn/upload.tsx",
-    "/src/routes/_signedIn/listening.tsx",
-  ])("%s imports no server-only code", route => {
+  // A page left off the list would reach the browser unchecked
+  it("checks every page", () => {
+    expect(
+      Object.keys(import.meta.glob("/src/routes/**/*.tsx")).sort(),
+    ).toEqual([...ROUTE_FILES].sort());
+  });
+
+  it.each(ROUTE_FILES)("%s imports no server-only code", route => {
     expect(browserImportChains(route, isServerOnly)).toEqual([]);
   });
 });

@@ -39,8 +39,8 @@ export function sidebarGroups(isOwner: boolean): SidebarGroups {
       },
       {
         kind: "page",
-        label: "Conversation",
-        to: "/conversation",
+        label: "Chat",
+        to: "/chat",
         icon: ChatCircleIcon,
       },
       { kind: "page", label: "Explore", to: "/explore", icon: CompassIcon },

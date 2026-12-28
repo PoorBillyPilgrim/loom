@@ -5,7 +5,7 @@ import { fetchNewListens } from "@/core/fetch-listens";
 import { messageFor } from "@/core/messages";
 import { toolCallLabel } from "@/core/tool-call-label";
 import { asListener } from "@/server/as-listener";
-import type { Answer, ConversationInput } from "@/server/conversation";
+import type { Answer, ChatInput } from "@/server/chat";
 
 // The Listener is waiting on the answer, so fetch at most about 2,000 Listens first
 const FIRST_ANSWER_PAGES = 2;
@@ -32,13 +32,13 @@ async function fetchNotice(ctx: LoomContext): Promise<string | undefined> {
   }
 }
 
-/** Answers the Conversation for the Listener whose session the request carries */
+/** Answers the Chat for the Listener whose session the request carries */
 export function answerAsListener(
   request: Request,
-  { messages, timeZone }: ConversationInput,
+  { messages, timeZone }: ChatInput,
 ): Promise<Result<Answer>> {
   return asListener(request, async ctx => {
-    // Only a Conversation's first question fetches, so later answers come quickly
+    // Only a Chat's first question fetches, so later answers come quickly
     const notice = messages.length === 1 ? await fetchNotice(ctx) : undefined;
     const { answer, toolCalls } = await ask(ctx, messages, timeZone);
     return {

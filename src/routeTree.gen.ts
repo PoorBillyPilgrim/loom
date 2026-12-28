@@ -11,8 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SignedInRouteImport } from './routes/_signedIn'
+import { Route as SignedInChatRouteImport } from './routes/_signedIn/chat'
 import { Route as SignedInConnectionsRouteImport } from './routes/_signedIn/connections'
-import { Route as SignedInConversationRouteImport } from './routes/_signedIn/conversation'
 import { Route as SignedInExploreRouteImport } from './routes/_signedIn/explore'
 import { Route as SignedInListeningRouteImport } from './routes/_signedIn/listening'
 import { Route as SignedInUploadRouteImport } from './routes/_signedIn/upload'
@@ -32,14 +32,14 @@ const SignedInRoute = SignedInRouteImport.update({
   id: '/_signedIn',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignedInChatRoute = SignedInChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => SignedInRoute,
+} as any)
 const SignedInConnectionsRoute = SignedInConnectionsRouteImport.update({
   id: '/connections',
   path: '/connections',
-  getParentRoute: () => SignedInRoute,
-} as any)
-const SignedInConversationRoute = SignedInConversationRouteImport.update({
-  id: '/conversation',
-  path: '/conversation',
   getParentRoute: () => SignedInRoute,
 } as any)
 const SignedInExploreRoute = SignedInExploreRouteImport.update({
@@ -90,8 +90,8 @@ const DevSpotifySplatRoute = DevSpotifySplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/chat': typeof SignedInChatRoute
   '/connections': typeof SignedInConnectionsRoute
-  '/conversation': typeof SignedInConversationRoute
   '/explore': typeof SignedInExploreRoute
   '/listening': typeof SignedInListeningRoute
   '/upload': typeof SignedInUploadRoute
@@ -104,8 +104,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/chat': typeof SignedInChatRoute
   '/connections': typeof SignedInConnectionsRoute
-  '/conversation': typeof SignedInConversationRoute
   '/explore': typeof SignedInExploreRoute
   '/listening': typeof SignedInListeningRoute
   '/upload': typeof SignedInUploadRoute
@@ -120,8 +120,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_signedIn': typeof SignedInRouteWithChildren
+  '/_signedIn/chat': typeof SignedInChatRoute
   '/_signedIn/connections': typeof SignedInConnectionsRoute
-  '/_signedIn/conversation': typeof SignedInConversationRoute
   '/_signedIn/explore': typeof SignedInExploreRoute
   '/_signedIn/listening': typeof SignedInListeningRoute
   '/_signedIn/upload': typeof SignedInUploadRoute
@@ -136,8 +136,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/chat'
     | '/connections'
-    | '/conversation'
     | '/explore'
     | '/listening'
     | '/upload'
@@ -150,8 +150,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/chat'
     | '/connections'
-    | '/conversation'
     | '/explore'
     | '/listening'
     | '/upload'
@@ -165,8 +165,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_signedIn'
+    | '/_signedIn/chat'
     | '/_signedIn/connections'
-    | '/_signedIn/conversation'
     | '/_signedIn/explore'
     | '/_signedIn/listening'
     | '/_signedIn/upload'
@@ -205,18 +205,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_signedIn/chat': {
+      id: '/_signedIn/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof SignedInChatRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signedIn/connections': {
       id: '/_signedIn/connections'
       path: '/connections'
       fullPath: '/connections'
       preLoaderRoute: typeof SignedInConnectionsRouteImport
-      parentRoute: typeof SignedInRoute
-    }
-    '/_signedIn/conversation': {
-      id: '/_signedIn/conversation'
-      path: '/conversation'
-      fullPath: '/conversation'
-      preLoaderRoute: typeof SignedInConversationRouteImport
       parentRoute: typeof SignedInRoute
     }
     '/_signedIn/explore': {
@@ -286,16 +286,16 @@ declare module '@tanstack/react-router' {
 }
 
 interface SignedInRouteChildren {
+  SignedInChatRoute: typeof SignedInChatRoute
   SignedInConnectionsRoute: typeof SignedInConnectionsRoute
-  SignedInConversationRoute: typeof SignedInConversationRoute
   SignedInExploreRoute: typeof SignedInExploreRoute
   SignedInListeningRoute: typeof SignedInListeningRoute
   SignedInUploadRoute: typeof SignedInUploadRoute
 }
 
 const SignedInRouteChildren: SignedInRouteChildren = {
+  SignedInChatRoute: SignedInChatRoute,
   SignedInConnectionsRoute: SignedInConnectionsRoute,
-  SignedInConversationRoute: SignedInConversationRoute,
   SignedInExploreRoute: SignedInExploreRoute,
   SignedInListeningRoute: SignedInListeningRoute,
   SignedInUploadRoute: SignedInUploadRoute,

@@ -1,9 +1,9 @@
 import { type } from "arktype";
 
 // The page sends these, so this file must not import server-only code
-export const conversationMessage = type({
+export const chatMessage = type({
   role: "'user' | 'assistant'",
   content: "string",
 });
 
-export type ConversationMessage = typeof conversationMessage.infer;
+export type ChatMessage = typeof chatMessage.infer;
