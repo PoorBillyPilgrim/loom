@@ -1,3 +1,4 @@
+import { DEFAULT_THEME } from "@mantine/core";
 import { render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LoomProvider } from "@/ui/LoomProvider";
@@ -52,5 +53,19 @@ describe("LoomProvider", () => {
   it("keeps Mantine's default dark grays", () => {
     renderLoom();
     expect(injectedCss()).not.toContain("--mantine-color-dark-");
+  });
+
+  it("sets body text in PT Sans, falling back to Mantine's system fonts", () => {
+    renderLoom();
+    expect(injectedCss()).toContain(
+      `--mantine-font-family: 'PT Sans', ${DEFAULT_THEME.fontFamily}`,
+    );
+  });
+
+  it("sets headings in PT Serif, falling back to Georgia", () => {
+    renderLoom();
+    expect(injectedCss()).toContain(
+      "--mantine-font-family-headings: 'PT Serif', Georgia, serif",
+    );
   });
 });

@@ -23,6 +23,8 @@
     "record:listenbrainz-lookup": "tsx scripts/record/listenbrainz-lookup.ts"
   },
   "dependencies": {
+    "@fontsource/pt-sans": "^6.0.0",
+    "@fontsource/pt-serif": "^6.0.0",
     "@mantine/core": "^9.8.2",
     "@mantine/hooks": "^9.8.2",
     "@phosphor-icons/react": "^2.1.10",

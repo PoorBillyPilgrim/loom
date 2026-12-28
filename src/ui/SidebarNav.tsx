@@ -29,6 +29,7 @@ export function HomeLink() {
       to="/"
       c="inherit"
       underline="never"
+      ff="heading"
       fw={700}
       size="lg"
     >
