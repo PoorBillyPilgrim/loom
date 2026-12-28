@@ -1,6 +1,5 @@
 import {
   Alert,
-  Avatar,
   Button,
   Card,
   CloseButton,
@@ -33,6 +32,7 @@ import {
   hideTimeRangeWhileSearching,
   isSearching,
 } from "@/ui/explore-search";
+import { SeedCards } from "@/ui/SeedCards";
 
 const SPOTIFY_MESSAGES: Record<string, { color: string; text: string }> = {
   expired: { color: "yellow", text: "That link expired. Try again." },
@@ -48,7 +48,7 @@ const SPOTIFY_MESSAGES: Record<string, { color: string; text: string }> = {
   failed: { color: "red", text: "Connecting Spotify failed. Try again." },
 };
 
-// Seeds come from Spotify, so ListenBrainz, MusicBrainz, Ollama and Owner-only errors never reach Explore yet
+// Seed candidates come from Spotify, so ListenBrainz, MusicBrainz, Ollama and Owner-only errors never come with them. Explorations show their own errors
 const SEED_ERRORS: Record<
   Exclude<
     LoomErrorCode,
@@ -255,24 +255,7 @@ function SeedList({
       {seeds.length === 0 ? (
         <Text c="dimmed">{emptySeedsMessage(q, timeRange)}</Text>
       ) : (
-        <SimpleGrid cols={{ base: 2, sm: 3 }}>
-          {seeds.map(seed => (
-            <Card key={seed.spotifyId} withBorder padding="sm">
-              <Stack align="center" gap="xs">
-                <Avatar
-                  src={seed.imageUrl}
-                  name={seed.name}
-                  alt=""
-                  size="xl"
-                  radius="sm"
-                />
-                <Text size="sm" ta="center">
-                  {seed.name}
-                </Text>
-              </Stack>
-            </Card>
-          ))}
-        </SimpleGrid>
+        <SeedCards seeds={seeds} />
       )}
     </Stack>
   );
