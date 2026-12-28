@@ -1,5 +1,5 @@
 import type { Exploration } from "@/core/explore";
-import type { LoomErrorCode, Result } from "@/core/errors";
+import { isSpotifyError, type LoomErrorCode, type Result } from "@/core/errors";
 import { MESSAGES } from "@/core/messages";
 
 export type ExplorationMessage = {
@@ -14,16 +14,9 @@ const EXPLORE_ERRORS: Partial<Record<LoomErrorCode, string>> = {
   musicbrainz_unavailable: MESSAGES.musicbrainz_unavailable,
   listenbrainz_rate_limited: MESSAGES.listenbrainz_rate_limited,
   listenbrainz_unavailable: MESSAGES.listenbrainz_unavailable,
-  spotify_rate_limited: "Spotify is busy. Try again in a minute.",
-  spotify_unavailable: "Spotify isn't responding. Try again later.",
-  spotify_quota_exceeded:
-    "Loom has used up its Spotify quota for now. Try again later.",
-  spotify_needs_reconnect:
-    "Spotify's access to your account ran out after 6 months. Reconnect it on the Connections page.",
-  spotify_not_connected: "Connect Spotify to explore.",
 };
 
-/** What the Listener sees after exploring from the Seed they clicked, or null when they've been signed out */
+/** What the Listener sees after exploring from the Seed they clicked, or null when the page shows something else: sign-in, or Spotify's own alert */
 export function explorationMessage(
   clickedName: string,
   result: Result<Exploration>,
@@ -40,7 +33,7 @@ export function explorationMessage(
       : { color: "gray", text: `Nothing new from ${seedName}`, toInbox: false };
   }
   const { error } = result;
-  if (error === "not_signed_in") return null;
+  if (error === "not_signed_in" || isSpotifyError(error)) return null;
   if (error === "musicbrainz_no_match") {
     return {
       color: "yellow",

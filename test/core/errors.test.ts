@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isListenBrainzError, LoomError, toResult } from "@/core/errors";
+import {
+  isListenBrainzError,
+  isSpotifyError,
+  LoomError,
+  toResult,
+} from "@/core/errors";
 import { SpotifyNeedsReconnect } from "@/spotify/access-token";
 
 describe("toResult", () => {
@@ -48,5 +53,25 @@ describe("isListenBrainzError", () => {
     "spotify_unavailable",
   ] as const)("is false for %s", code => {
     expect(isListenBrainzError(code)).toBe(false);
+  });
+});
+
+describe("isSpotifyError", () => {
+  it.each([
+    "spotify_not_connected",
+    "spotify_needs_reconnect",
+    "spotify_quota_exceeded",
+    "spotify_rate_limited",
+    "spotify_unavailable",
+  ] as const)("is true for %s", code => {
+    expect(isSpotifyError(code)).toBe(true);
+  });
+
+  it.each([
+    "not_signed_in",
+    "listenbrainz_rate_limited",
+    "musicbrainz_unavailable",
+  ] as const)("is false for %s", code => {
+    expect(isSpotifyError(code)).toBe(false);
   });
 });

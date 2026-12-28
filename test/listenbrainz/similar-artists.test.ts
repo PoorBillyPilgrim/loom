@@ -137,6 +137,13 @@ describe("Similar artists when ListenBrainz can't answer", () => {
     // Not "account not found", which only means something for a Listener's own data
     ["a 404", () => new HttpResponse(null, { status: 404 })],
     ["the browser check", () => HttpResponse.html(browserCheck)],
+    [
+      "JSON that won't parse",
+      () =>
+        new HttpResponse("[{", {
+          headers: { "Content-Type": "application/json" },
+        }),
+    ],
     ["an unexpected shape", answer({ payload: [] })],
     ["entries without an MBID", answer([{ name: "Angel Olsen", score: 1 }])],
   ])("say ListenBrainz isn't responding after %s", async (_, response) => {

@@ -49,3 +49,9 @@ export function isListenBrainzError(
 ): code is ListenBrainzErrorCode {
   return code.startsWith("listenbrainz_");
 }
+
+export type SpotifyErrorCode = Extract<LoomErrorCode, `spotify_${string}`>;
+
+export function isSpotifyError(code: LoomErrorCode): code is SpotifyErrorCode {
+  return code.startsWith("spotify_");
+}

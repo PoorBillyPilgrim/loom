@@ -127,7 +127,12 @@ export async function listenBrainzLabsGet(
     warnNotResponding("GET", path, String(response.status));
     throw new LoomError("listenbrainz_unavailable");
   }
-  return response.json();
+  try {
+    return await response.json();
+  } catch {
+    warnNotResponding("GET", path, "JSON that won't parse");
+    throw new LoomError("listenbrainz_unavailable");
+  }
 }
 
 type TokenValidation = { valid: boolean; user_name?: string };

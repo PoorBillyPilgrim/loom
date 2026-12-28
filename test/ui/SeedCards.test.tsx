@@ -42,6 +42,12 @@ function renderCards() {
 const seedButton = (name: string) =>
   screen.findByRole("button", { name: new RegExp(`^${name}`) });
 
+const links = () =>
+  screen.queryAllByRole("link").map(link => ({
+    name: link.textContent,
+    href: link.getAttribute("href"),
+  }));
+
 beforeEach(() => {
   exploring.mockReset();
 });
@@ -99,6 +105,37 @@ describe("Seed cards", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Couldn't find Nirvana in MusicBrainz",
+    );
+  });
+
+  it.each([
+    ["spotify_needs_reconnect", "Reconnect Spotify"],
+    ["spotify_not_connected", "Connect Spotify"],
+  ] as const)(
+    "show Explore's Spotify alert for %s, with its button",
+    async (error, button) => {
+      exploring.mockResolvedValue({ ok: false, error });
+      renderCards();
+
+      await userEvent.click(await seedButton("Big Thief"));
+
+      await waitFor(() =>
+        expect(links()).toContainEqual({
+          name: button,
+          href: "/connect/spotify",
+        }),
+      );
+    },
+  );
+
+  it("say Spotify is busy", async () => {
+    exploring.mockResolvedValue({ ok: false, error: "spotify_rate_limited" });
+    renderCards();
+
+    await userEvent.click(await seedButton("Big Thief"));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Spotify is busy. Try again in a minute.",
     );
   });
 

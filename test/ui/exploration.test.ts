@@ -57,23 +57,23 @@ describe("The message after an Exploration", () => {
       "listenbrainz_unavailable",
       "ListenBrainz isn't responding. Try again later.",
     ],
-    ["spotify_rate_limited", "Spotify is busy. Try again in a minute."],
-    ["spotify_unavailable", "Spotify isn't responding. Try again later."],
-    [
-      "spotify_quota_exceeded",
-      "Loom has used up its Spotify quota for now. Try again later.",
-    ],
-    [
-      "spotify_needs_reconnect",
-      "Spotify's access to your account ran out after 6 months. Reconnect it on the Connections page.",
-    ],
-    ["spotify_not_connected", "Connect Spotify to explore."],
   ])("explains %s", (error, text) => {
     expect(explorationMessage("Big Thief", failed(error))).toEqual({
       color: "red",
       text,
       toInbox: false,
     });
+  });
+
+  // Explore's Spotify alerts carry Connect and Reconnect buttons, so the page shows those instead
+  it.each<LoomErrorCode>([
+    "spotify_not_connected",
+    "spotify_needs_reconnect",
+    "spotify_quota_exceeded",
+    "spotify_rate_limited",
+    "spotify_unavailable",
+  ])("leaves %s to Spotify's own alert", error => {
+    expect(explorationMessage("Big Thief", failed(error))).toBeNull();
   });
 
   it("says exploring failed for an error Explore never expects", () => {

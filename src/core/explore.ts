@@ -35,7 +35,7 @@ export async function explore(
   const similar = await similarArtists(identified.mbid);
   if (similar.length === 0) return { seedName: identified.name, added: 0 };
   const mbids = similar.map(artist => artist.mbid);
-  const ofThisSeed = and(
+  const theseRecommendations = and(
     eq(recommendations.listenerId, ctx.listenerId),
     inArray(recommendations.mbid, mbids),
   );
@@ -46,7 +46,7 @@ export async function explore(
       await ctx.db
         .select({ mbid: recommendations.mbid })
         .from(recommendations)
-        .where(ofThisSeed)
+        .where(theseRecommendations)
     ).map(row => row.mbid),
   );
   // Every Spotify search finishes before anything is stored, so a Spotify error adds nothing
@@ -68,7 +68,7 @@ export async function explore(
     .insert(reasons)
     .select(
       ctx.db
-        // Every column, in the table's order. NULL lets SQLite pick the id
+        // Drizzle needs every column here, in order. A NULL id gets the next one
         .select({
           id: sql<number>`NULL`.as("id"),
           recommendationId: recommendations.id,
@@ -78,7 +78,7 @@ export async function explore(
           addedAt: sql<Date>`${ctx.now.getTime()}`.as("added_at"),
         })
         .from(recommendations)
-        .where(ofThisSeed),
+        .where(theseRecommendations),
     )
     .onConflictDoNothing()
     .returning({ id: reasons.id });
