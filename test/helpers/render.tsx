@@ -1,4 +1,3 @@
-import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -10,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { LoomProvider } from "@/ui/LoomProvider";
 
 /** Renders a piece of the Listening page at /listening, with a home page at / to be sent to */
 export function renderOnListeningPage(page: ReactNode) {
@@ -40,11 +40,11 @@ export function renderAt(path: string, page: ReactNode) {
   });
 
   render(
-    <MantineProvider>
+    <LoomProvider>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
-    </MantineProvider>,
+    </LoomProvider>,
   );
   return { router, queryClient };
 }

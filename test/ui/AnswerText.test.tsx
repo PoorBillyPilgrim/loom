@@ -1,16 +1,16 @@
-import { MantineProvider } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AnswerText } from "@/ui/AnswerText";
+import { LoomProvider } from "@/ui/LoomProvider";
 
-/** The rendered answer alone, without the styles MantineProvider adds to the page */
+/** The rendered answer alone, without the styles LoomProvider adds to the page */
 function renderAnswer(text: string) {
   const { container } = render(
-    <MantineProvider>
+    <LoomProvider>
       <div className="answer">
         <AnswerText text={text} />
       </div>
-    </MantineProvider>,
+    </LoomProvider>,
   );
   const answer = container.querySelector(".answer");
   if (!answer) throw new Error("The answer didn't render");
