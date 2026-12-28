@@ -14,6 +14,7 @@ import { Route as SignedInRouteImport } from './routes/_signedIn'
 import { Route as SignedInChatRouteImport } from './routes/_signedIn/chat'
 import { Route as SignedInConnectionsRouteImport } from './routes/_signedIn/connections'
 import { Route as SignedInExploreRouteImport } from './routes/_signedIn/explore'
+import { Route as SignedInInboxRouteImport } from './routes/_signedIn/inbox'
 import { Route as SignedInListeningRouteImport } from './routes/_signedIn/listening'
 import { Route as SignedInUploadRouteImport } from './routes/_signedIn/upload'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
@@ -45,6 +46,11 @@ const SignedInConnectionsRoute = SignedInConnectionsRouteImport.update({
 const SignedInExploreRoute = SignedInExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInInboxRoute = SignedInInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
   getParentRoute: () => SignedInRoute,
 } as any)
 const SignedInListeningRoute = SignedInListeningRouteImport.update({
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/chat': typeof SignedInChatRoute
   '/connections': typeof SignedInConnectionsRoute
   '/explore': typeof SignedInExploreRoute
+  '/inbox': typeof SignedInInboxRoute
   '/listening': typeof SignedInListeningRoute
   '/upload': typeof SignedInUploadRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByTo {
   '/chat': typeof SignedInChatRoute
   '/connections': typeof SignedInConnectionsRoute
   '/explore': typeof SignedInExploreRoute
+  '/inbox': typeof SignedInInboxRoute
   '/listening': typeof SignedInListeningRoute
   '/upload': typeof SignedInUploadRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/_signedIn/chat': typeof SignedInChatRoute
   '/_signedIn/connections': typeof SignedInConnectionsRoute
   '/_signedIn/explore': typeof SignedInExploreRoute
+  '/_signedIn/inbox': typeof SignedInInboxRoute
   '/_signedIn/listening': typeof SignedInListeningRoute
   '/_signedIn/upload': typeof SignedInUploadRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/connections'
     | '/explore'
+    | '/inbox'
     | '/listening'
     | '/upload'
     | '/auth/callback'
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/connections'
     | '/explore'
+    | '/inbox'
     | '/listening'
     | '/upload'
     | '/auth/callback'
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | '/_signedIn/chat'
     | '/_signedIn/connections'
     | '/_signedIn/explore'
+    | '/_signedIn/inbox'
     | '/_signedIn/listening'
     | '/_signedIn/upload'
     | '/auth/callback'
@@ -224,6 +236,13 @@ declare module '@tanstack/react-router' {
       path: '/explore'
       fullPath: '/explore'
       preLoaderRoute: typeof SignedInExploreRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signedIn/inbox': {
+      id: '/_signedIn/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof SignedInInboxRouteImport
       parentRoute: typeof SignedInRoute
     }
     '/_signedIn/listening': {
@@ -289,6 +308,7 @@ interface SignedInRouteChildren {
   SignedInChatRoute: typeof SignedInChatRoute
   SignedInConnectionsRoute: typeof SignedInConnectionsRoute
   SignedInExploreRoute: typeof SignedInExploreRoute
+  SignedInInboxRoute: typeof SignedInInboxRoute
   SignedInListeningRoute: typeof SignedInListeningRoute
   SignedInUploadRoute: typeof SignedInUploadRoute
 }
@@ -297,6 +317,7 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInChatRoute: SignedInChatRoute,
   SignedInConnectionsRoute: SignedInConnectionsRoute,
   SignedInExploreRoute: SignedInExploreRoute,
+  SignedInInboxRoute: SignedInInboxRoute,
   SignedInListeningRoute: SignedInListeningRoute,
   SignedInUploadRoute: SignedInUploadRoute,
 }

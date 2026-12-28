@@ -5,6 +5,7 @@ import {
   type Icon,
   PlugsConnectedIcon,
   SignOutIcon,
+  TrayIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import type { LinkProps } from "@tanstack/react-router";
@@ -44,6 +45,7 @@ export function sidebarGroups(isOwner: boolean): SidebarGroups {
         icon: ChatCircleIcon,
       },
       { kind: "page", label: "Explore", to: "/explore", icon: CompassIcon },
+      { kind: "page", label: "Inbox", to: "/inbox", icon: TrayIcon },
     ],
     bottom: [
       {

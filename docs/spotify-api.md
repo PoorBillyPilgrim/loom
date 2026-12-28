@@ -43,6 +43,10 @@ Since February 2026, artist objects from top artists and search have only `exter
 
 `images` runs widest first. The smallest is usually 160 px, but some artists' smallest is 64 px, and some artists have no images at all.
 
+## Matching an Artist (Not on Spotify)
+
+An Exploration looks up each similar artist with `GET /v1/search?q=<name>&type=artist&limit=10`, using the name ListenBrainz gave. It matches only when **exactly one** result has the same tidied name (`artistNameKey` in `src/core/artist-name.ts`: accents, case, punctuation and spaces ignored, `&` and `+` read as "and"). No result, or several with the same name, makes the Recommendation **Not on Spotify**. Loom never picks between them. Artists already in the Listener's Inbox aren't searched again, to spare the shared quota.
+
 ## Library (for Keep, #7)
 
 `GET /v1/me/library/contains?uris=<Spotify URIs>` takes full typed URIs and answers with an array of booleans in the same order, e.g. `?uris=spotify:album:35ePiX5vGMFyRY2x909JRV` → `[true]`.

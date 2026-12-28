@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse, type JsonBodyType } from "msw";
 import { encryptToken } from "@/auth/crypto";
 import { getDb } from "@/db/client";
 import { connections } from "@/db/schema";
@@ -269,6 +269,48 @@ export function listenBrainzListens(
           user_id: user,
         },
       });
+    }),
+  );
+  return log;
+}
+
+const SIMILAR_URL = "https://labs.api.listenbrainz.org/similar-artists/json";
+
+/** One made-up similar artist per name, most similar first, e.g. "Angel Olsen" -> mbid "mbid:angel-olsen" */
+export function similarTo(seedMbid: string, ...names: string[]) {
+  return names.map((name, i) => ({
+    artist_mbid: mbidFor(name),
+    name,
+    comment: "",
+    type: "Person",
+    gender: null,
+    score: 1000 - i,
+    reference_mbid: seedMbid,
+  }));
+}
+
+export function mbidFor(name: string) {
+  return `mbid:${name.toLowerCase().replace(/\s+/g, "-")}`;
+}
+
+export type SimilarArtistsLog = { seedMbids: string[] };
+
+/**
+ * ListenBrainz's similar artists, answering each Seed's MBID with its list, or with none.
+ * `answer` replaces every answer, e.g. a 503.
+ */
+export function listenBrainzSimilarArtists(
+  lists: Record<string, JsonBodyType>,
+  { answer }: { answer?: () => Response } = {},
+): SimilarArtistsLog {
+  const log: SimilarArtistsLog = { seedMbids: [] };
+  network.use(
+    http.get(SIMILAR_URL, ({ request }) => {
+      const seedMbid =
+        new URL(request.url).searchParams.get("artist_mbids") ?? "";
+      log.seedMbids.push(seedMbid);
+      if (answer) return answer();
+      return HttpResponse.json(lists[seedMbid] ?? []);
     }),
   );
   return log;

@@ -1,6 +1,5 @@
 import {
   Alert,
-  Avatar,
   Button,
   Card,
   CloseButton,
@@ -16,13 +15,9 @@ import {
 } from "@mantine/core";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { XIcon } from "@phosphor-icons/react";
-import {
-  isListenBrainzError,
-  type ListenBrainzErrorCode,
-  type LoomErrorCode,
-} from "@/core/errors";
+import { isSpotifyError } from "@/core/errors";
 import type { Seed } from "@/core/seeds";
 import { seedCandidatesQuery } from "@/queries/seeds";
 import type { SpotifyTimeRange } from "@/core/time-range";
@@ -33,6 +28,8 @@ import {
   hideTimeRangeWhileSearching,
   isSearching,
 } from "@/ui/explore-search";
+import { SeedCards } from "@/ui/SeedCards";
+import { SPOTIFY_ERRORS } from "@/ui/SpotifyErrors";
 
 const SPOTIFY_MESSAGES: Record<string, { color: string; text: string }> = {
   expired: { color: "yellow", text: "That link expired. Try again." },
@@ -48,47 +45,9 @@ const SPOTIFY_MESSAGES: Record<string, { color: string; text: string }> = {
   failed: { color: "red", text: "Connecting Spotify failed. Try again." },
 };
 
-// Seeds come from Spotify, so ListenBrainz, Ollama and Owner-only errors never reach Explore yet
-const SEED_ERRORS: Record<
-  Exclude<
-    LoomErrorCode,
-    ListenBrainzErrorCode | "ollama_unavailable" | "not_owner"
-  >,
-  ReactNode
-> = {
-  not_signed_in: (
-    <Alert color="red">You've been signed out. Sign in again.</Alert>
-  ),
-  spotify_not_connected: (
-    <Button component="a" href="/connect/spotify" w="fit-content">
-      Connect Spotify
-    </Button>
-  ),
-  spotify_needs_reconnect: (
-    <Alert color="yellow">
-      <Stack gap="xs" align="flex-start">
-        <Text size="sm">
-          Spotify's access to your account ran out after 6 months. Reconnect to
-          keep using it.
-        </Text>
-        <Button component="a" href="/connect/spotify">
-          Reconnect Spotify
-        </Button>
-      </Stack>
-    </Alert>
-  ),
-  spotify_quota_exceeded: (
-    <Alert color="red">
-      Loom has used up its Spotify quota for now. Try again later.
-    </Alert>
-  ),
-  spotify_rate_limited: (
-    <Alert color="red">Spotify is busy. Try again in a minute.</Alert>
-  ),
-  spotify_unavailable: (
-    <Alert color="red">Spotify isn't responding. Try again later.</Alert>
-  ),
-};
+const SIGNED_OUT = (
+  <Alert color="red">You've been signed out. Sign in again.</Alert>
+);
 
 const SEEDS_FAILED = (
   <Alert color="red">Loading Seeds failed. Try again.</Alert>
@@ -155,12 +114,13 @@ function Explore() {
               timeRange={time_range}
             />
           </>
-        ) : isListenBrainzError(result.error) ||
-          result.error === "ollama_unavailable" ||
-          result.error === "not_owner" ? (
-          SEEDS_FAILED
+        ) : isSpotifyError(result.error) ? (
+          SPOTIFY_ERRORS[result.error]
+        ) : result.error === "not_signed_in" ? (
+          SIGNED_OUT
         ) : (
-          SEED_ERRORS[result.error]
+          // Seed candidates only come from Spotify, so nothing else is expected
+          SEEDS_FAILED
         )}
       </Stack>
     </Container>
@@ -249,24 +209,7 @@ function SeedList({
       {seeds.length === 0 ? (
         <Text c="dimmed">{emptySeedsMessage(q, timeRange)}</Text>
       ) : (
-        <SimpleGrid cols={{ base: 2, sm: 3 }}>
-          {seeds.map(seed => (
-            <Card key={seed.spotifyId} withBorder padding="sm">
-              <Stack align="center" gap="xs">
-                <Avatar
-                  src={seed.imageUrl}
-                  name={seed.name}
-                  alt=""
-                  size="xl"
-                  radius="sm"
-                />
-                <Text size="sm" ta="center">
-                  {seed.name}
-                </Text>
-              </Stack>
-            </Card>
-          ))}
-        </SimpleGrid>
+        <SeedCards seeds={seeds} />
       )}
     </Stack>
   );

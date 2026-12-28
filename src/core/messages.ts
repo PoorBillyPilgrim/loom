@@ -9,6 +9,7 @@ export const MESSAGES = {
   listenbrainz_account_not_found:
     "Loom can't find your ListenBrainz account. Link it again on the Connections page.",
   ollama_unavailable: "Loom can't reach Ollama. Check that it's running.",
+  musicbrainz_unavailable: "MusicBrainz isn't responding. Try again later.",
 } satisfies Partial<Record<LoomErrorCode, string>>;
 
 export const COULDNT_ANSWER = "Loom couldn't answer that.";

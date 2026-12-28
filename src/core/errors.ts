@@ -12,7 +12,9 @@ export type LoomErrorCode =
   | "listenbrainz_unavailable"
   | "listenbrainz_not_connected"
   | "listenbrainz_account_not_found"
-  | "ollama_unavailable";
+  | "ollama_unavailable"
+  | "musicbrainz_unavailable"
+  | "musicbrainz_no_match";
 
 /** An error the Listener should see a plain message for */
 export class LoomError extends Error {
@@ -46,4 +48,10 @@ export function isListenBrainzError(
   code: LoomErrorCode,
 ): code is ListenBrainzErrorCode {
   return code.startsWith("listenbrainz_");
+}
+
+export type SpotifyErrorCode = Extract<LoomErrorCode, `spotify_${string}`>;
+
+export function isSpotifyError(code: LoomErrorCode): code is SpotifyErrorCode {
+  return code.startsWith("spotify_");
 }

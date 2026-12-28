@@ -1,9 +1,7 @@
 import { LoomError } from "@/core/errors";
-import { version } from "../../package.json";
+import { USER_AGENT } from "@/user-agent";
 
 export const LISTENBRAINZ_API_URL = "https://api.listenbrainz.org";
-// ListenBrainz may block requests that don't say how to contact the app's maintainer
-export const USER_AGENT = `Loom/${version} ( https://github.com/PoorBillyPilgrim/loom )`;
 
 // ListenBrainz asks clients for no more than 1 request per second
 const MIN_GAP_MS = 1000;
@@ -15,8 +13,15 @@ const RETRY_WAITS_MS = [5_000, 15_000, 45_000];
 
 type Method = "GET" | "POST";
 
-function listenBrainzUrl(path: string, params: Record<string, string>) {
-  const url = new URL(`${LISTENBRAINZ_API_URL}${path}`);
+// Labs endpoints are undocumented and experimental, so they stay inside this client (ADR 0009)
+const LISTENBRAINZ_LABS_URL = "https://labs.api.listenbrainz.org";
+
+function listenBrainzUrl(
+  path: string,
+  params: Record<string, string>,
+  base = LISTENBRAINZ_API_URL,
+) {
+  const url = new URL(`${base}${path}`);
   url.search = new URLSearchParams(params).toString();
   return url;
 }
@@ -102,6 +107,32 @@ export async function listenBrainzGet<T>(
     throw new LoomError("listenbrainz_unavailable");
   }
   return readJson<T>(sent.response, "GET", path);
+}
+
+/** A labs endpoint's JSON, for the caller to check. Labs take no token, and a 404 isn't about the Listener's account */
+export async function listenBrainzLabsGet(
+  path: string,
+  params: Record<string, string>,
+): Promise<unknown> {
+  const url = listenBrainzUrl(path, params, LISTENBRAINZ_LABS_URL);
+  const sent = await send(url, "GET", null, undefined);
+  const cause = notRespondingCause(sent);
+  if (cause !== null || !("response" in sent)) {
+    warnNotResponding("GET", path, cause ?? "no response");
+    throw new LoomError("listenbrainz_unavailable");
+  }
+  const { response } = sent;
+  if (response.status === 429) throw new LoomError("listenbrainz_rate_limited");
+  if (!response.ok) {
+    warnNotResponding("GET", path, String(response.status));
+    throw new LoomError("listenbrainz_unavailable");
+  }
+  try {
+    return await response.json();
+  } catch {
+    warnNotResponding("GET", path, "JSON that won't parse");
+    throw new LoomError("listenbrainz_unavailable");
+  }
 }
 
 type TokenValidation = { valid: boolean; user_name?: string };

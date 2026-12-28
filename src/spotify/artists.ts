@@ -1,3 +1,4 @@
+import { artistNameKey } from "@/core/artist-name";
 import type { Seed } from "@/core/seeds";
 import { spotifyGet, type SpotifyContext } from "@/spotify/client";
 import type { SpotifyTimeRange } from "@/core/time-range";
@@ -33,6 +34,23 @@ export async function searchArtists(
     { q: query, type: "artist", limit: "10" },
   );
   return artists.items.map(toSeed);
+}
+
+/** The Spotify ID of the one artist with this name, or null when Spotify has none or several (Not on Spotify) */
+export async function findSpotifyArtist(
+  ctx: SpotifyContext,
+  name: string,
+): Promise<string | null> {
+  const { artists } = await spotifyGet<{ artists: Paging<SpotifyArtist> }>(
+    ctx,
+    "/search",
+    { q: name, type: "artist", limit: "10" },
+  );
+  const key = artistNameKey(name);
+  const sameName = artists.items.filter(
+    artist => artistNameKey(artist.name) === key,
+  );
+  return sameName.length === 1 ? sameName[0].id : null;
 }
 
 // Spotify lists images widest first, and Seed cards only need a small one

@@ -5,7 +5,8 @@ import { getPlatformProxy } from "wrangler";
 import { listenBrainzCredentials } from "@/core/connections";
 import { MESSAGES } from "@/core/messages";
 import { getDb } from "@/db/client";
-import { LISTENBRAINZ_API_URL, USER_AGENT } from "@/listenbrainz/client";
+import { LISTENBRAINZ_API_URL } from "@/listenbrainz/client";
+import { USER_AGENT } from "@/user-agent";
 import { LOCAL_STATE_PATH } from "../../local-state";
 import { findOwner, Stop } from "../local-owner";
 

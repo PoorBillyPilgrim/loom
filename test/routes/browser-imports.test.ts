@@ -46,6 +46,7 @@ const ROUTE_FILES = [
   "/src/routes/index.tsx",
   "/src/routes/_signedIn.tsx",
   "/src/routes/_signedIn/explore.tsx",
+  "/src/routes/_signedIn/inbox.tsx",
   "/src/routes/_signedIn/connections.tsx",
   "/src/routes/_signedIn/chat.tsx",
   "/src/routes/_signedIn/upload.tsx",
