@@ -286,6 +286,38 @@ describe("Asking without a tool call", () => {
     );
   });
 
+  it("tells the model counts, ranks and Listens come only from its tools", async () => {
+    const requests = ollamaReplies([noToolCall]);
+
+    await ask(context(), [QUESTION], TIME_ZONE);
+
+    const system = requests[0].messages[0].content;
+    expect(system).toContain(
+      "Counts, ranks and Listens come only from what your tools return.",
+    );
+    expect(system).not.toContain("Answer only from what your tools return.");
+  });
+
+  it("lets the model talk about music from what it knows, apart from the counts", async () => {
+    const requests = ollamaReplies([noToolCall]);
+
+    await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(requests[0].messages[0].content).toContain(
+      'You may describe Artists, Albums and genres from what you know about music, e.g. "these lean toward indie rock". Keep that in its own sentences, e.g. "From what I know about these artists…", and never mix it into a count or a Top List.',
+    );
+  });
+
+  it("tells the model never to recommend music, and to point the Listener to the Explore page", async () => {
+    const requests = ollamaReplies([noToolCall]);
+
+    await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(requests[0].messages[0].content).toContain(
+      "Never recommend music, not even one Artist, Album or Track. If asked for recommendations, say suggestions from a Chat are coming, and point the Listener to the Explore page.",
+    );
+  });
+
   it("no longer tells the model about ListenBrainz's ranges or stats", async () => {
     const requests = ollamaReplies([noToolCall]);
 
