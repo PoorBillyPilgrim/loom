@@ -298,6 +298,16 @@ describe("Asking without a tool call", () => {
     expect(system).not.toContain("Answer only from what your tools return.");
   });
 
+  it("tells the model to look up the Listener's listening rather than ask them", async () => {
+    const requests = ollamaReplies([noToolCall]);
+
+    await ask(context(), [QUESTION], TIME_ZONE);
+
+    expect(requests[0].messages[0].content).toContain(
+      "Always look up the Listener's listening with a tool before answering. Never ask them what they listened to.",
+    );
+  });
+
   it("lets the model talk about music from what it knows, apart from the counts", async () => {
     const requests = ollamaReplies([noToolCall]);
 
