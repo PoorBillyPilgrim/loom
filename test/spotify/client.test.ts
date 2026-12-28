@@ -4,13 +4,14 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
 import { connections } from "@/db/schema";
-import { spotifyGet, type SpotifyContext } from "@/spotify/client";
+import { spotifyGet, spotifyPut, type SpotifyContext } from "@/spotify/client";
 import quotaExceeded from "../fixtures/spotify/error-quota.json";
 import { insertListener } from "../helpers/auth";
 import { insertSpotifyConnection } from "../helpers/spotify";
 import { network } from "../network";
 
 const ME_URL = "https://api.spotify.com/v1/me";
+const LIBRARY_URL = "https://api.spotify.com/v1/me/library";
 const TOKEN_URL = "https://accounts.spotify.com/api/token";
 const NOW = new Date("2026-11-25T12:00:00Z");
 const MINUTE_MS = 60 * 1000;
@@ -47,6 +48,21 @@ function spotifyRespondsWith(...responses: (() => Response)[]) {
   );
 }
 
+/** Answers each PUT with the next response; the last one repeats */
+function libraryRespondsWith(...responses: (() => Response)[]) {
+  network.use(
+    http.put(LIBRARY_URL, ({ request }) => {
+      apiRequests.push({
+        authorization: request.headers.get("Authorization"),
+        url: new URL(request.url),
+      });
+      const next =
+        responses[Math.min(apiRequests.length, responses.length) - 1];
+      return next();
+    }),
+  );
+}
+
 function refreshRespondsWith(response: () => Response) {
   network.use(
     http.post(TOKEN_URL, () => {
@@ -64,6 +80,8 @@ const status =
       { error: { status: code, message: "…" } },
       { status: code, headers },
     );
+// Spotify answers a successful save or follow with no body
+const saved = () => new HttpResponse(null, { status: 200 });
 const refreshed = () =>
   HttpResponse.json({
     access_token: "refreshed-access",
@@ -255,5 +273,57 @@ describe("Spotify client", () => {
 
     await expect(result).rejects.toThrow("404");
     await expect(result).rejects.not.toHaveProperty("code");
+  });
+
+  describe("a PUT", () => {
+    it("sends the Listener's token and query parameters, and takes Spotify's empty answer", async () => {
+      await validConnection();
+      libraryRespondsWith(saved);
+
+      await spotifyPut(context(), "/me/library", {
+        uris: "spotify:artist:4LXBc13z5EWsc5N32bLxfH",
+      });
+
+      expect(apiRequests).toHaveLength(1);
+      expect(apiRequests[0].authorization).toBe("Bearer stored-access");
+      expect(apiRequests[0].url.searchParams.get("uris")).toBe(
+        "spotify:artist:4LXBc13z5EWsc5N32bLxfH",
+      );
+    });
+
+    it("renews the token on a 401 and retries, like a GET", async () => {
+      await validConnection();
+      refreshRespondsWith(refreshed);
+      libraryRespondsWith(status(401), saved);
+
+      await spotifyPut(context(), "/me/library", { uris: "spotify:artist:a" });
+
+      expect(tokenRequests).toBe(1);
+      expect(apiRequests.map(r => r.authorization)).toEqual([
+        "Bearer stored-access",
+        "Bearer refreshed-access",
+      ]);
+    });
+
+    it("reports a 503 as Spotify being unavailable", async () => {
+      await validConnection();
+      libraryRespondsWith(status(503));
+
+      await expect(
+        spotifyPut(context(), "/me/library", { uris: "spotify:artist:a" }),
+      ).rejects.toMatchObject({ code: "spotify_unavailable" });
+    });
+
+    it("treats a 400 as a Loom bug, not a Listener message", async () => {
+      await validConnection();
+      libraryRespondsWith(status(400));
+
+      const result = spotifyPut(context(), "/me/library", {
+        uris: "spotify:artist:a",
+      });
+
+      await expect(result).rejects.toThrow("400");
+      await expect(result).rejects.not.toHaveProperty("code");
+    });
   });
 });

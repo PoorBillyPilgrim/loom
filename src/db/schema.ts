@@ -152,6 +152,10 @@ export const recommendations = sqliteTable(
     })
       .notNull()
       .default("untriaged"),
+    // A Kept Artist Spotify hasn't followed yet can be retried
+    sentToSpotify: integer("sent_to_spotify", { mode: "boolean" })
+      .notNull()
+      .default(false),
   },
   table => [
     unique("recommendations_listener_mbid_unique").on(
