@@ -7,11 +7,8 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
-import {
-  ColorSchemeScript,
-  MantineProvider,
-  mantineHtmlProps,
-} from "@mantine/core";
+import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
+import { LoomProvider } from "@/ui/LoomProvider";
 import mantineCoreStyles from "@mantine/core/styles.css?url";
 
 export const Route = createRootRouteWithContext<{
@@ -32,11 +29,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" {...mantineHtmlProps}>
       <head>
-        <ColorSchemeScript defaultColorScheme="auto" />
+        <ColorSchemeScript forceColorScheme="dark" />
         <HeadContent />
       </head>
       <body>
-        <MantineProvider defaultColorScheme="auto">{children}</MantineProvider>
+        <LoomProvider>{children}</LoomProvider>
         <TanStackDevtools
           config={{ position: "bottom-right" }}
           plugins={[

@@ -1,16 +1,16 @@
-import { MantineProvider } from "@mantine/core";
 import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Range } from "@/core/range";
 import { RangeControls } from "@/ui/RangeControls";
+import { LoomProvider } from "@/ui/LoomProvider";
 
 function renderControls(range: Range) {
   const onChange = vi.fn<(range: Range) => void>();
   render(
-    <MantineProvider>
+    <LoomProvider>
       <RangeControls range={range} onChange={onChange} />
-    </MantineProvider>,
+    </LoomProvider>,
   );
   return { onChange };
 }

@@ -1,0 +1,56 @@
+import { render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LoomProvider } from "@/ui/LoomProvider";
+
+/** The theme's CSS variables, as Mantine writes them to the page: only those that differ from its defaults */
+const injectedCss = () =>
+  [...document.querySelectorAll("style[data-mantine-styles]")]
+    .map(style => style.textContent)
+    .join("\n");
+
+const colorScheme = () =>
+  document.documentElement.getAttribute("data-mantine-color-scheme");
+
+function renderLoom() {
+  render(
+    <LoomProvider>
+      <p>Loom</p>
+    </LoomProvider>,
+  );
+}
+
+// Node's own localStorage global is empty without --localstorage-file and hides happy-dom's
+beforeEach(() => {
+  vi.stubGlobal("localStorage", new Storage());
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("LoomProvider", () => {
+  // happy-dom reports that the OS prefers light
+  it("renders Loom dark when the OS prefers light", () => {
+    renderLoom();
+    expect(colorScheme()).toBe("dark");
+  });
+
+  it("stays dark when a light color scheme was saved before", () => {
+    localStorage.setItem("mantine-color-scheme-value", "light");
+    renderLoom();
+    expect(colorScheme()).toBe("dark");
+  });
+
+  it("uses Mantine's cyan as the primary color", () => {
+    renderLoom();
+    expect(injectedCss()).toContain(
+      "--mantine-primary-color-filled: var(--mantine-color-cyan-filled)",
+    );
+  });
+
+  // Guard: fails if anyone overrides the dark grays
+  it("keeps Mantine's default dark grays", () => {
+    renderLoom();
+    expect(injectedCss()).not.toContain("--mantine-color-dark-");
+  });
+});
