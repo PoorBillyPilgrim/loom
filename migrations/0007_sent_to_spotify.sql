@@ -1,0 +1,1 @@
+ALTER TABLE `recommendations` ADD `sent_to_spotify` integer DEFAULT false NOT NULL;

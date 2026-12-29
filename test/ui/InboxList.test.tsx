@@ -38,7 +38,10 @@ function rows() {
 
 describe("Inbox list", () => {
   it("shows each Recommendation with its Reasons, in the order given", async () => {
-    renderAt("/inbox", <InboxList items={ITEMS} />);
+    renderAt(
+      "/inbox",
+      <InboxList items={ITEMS} onKeep={() => {}} onDismiss={() => {}} />,
+    );
     await screen.findByText("Phoebe Bridgers");
 
     expect(rows()).toEqual([
@@ -59,7 +62,10 @@ describe("Inbox list", () => {
   });
 
   it("says how to fill an empty Inbox", async () => {
-    renderAt("/inbox", <InboxList items={[]} />);
+    renderAt(
+      "/inbox",
+      <InboxList items={[]} onKeep={() => {}} onDismiss={() => {}} />,
+    );
 
     expect((await screen.findByText(/Your Inbox is empty/)).textContent).toBe(
       "Your Inbox is empty. Explore from a Seed to fill it.",

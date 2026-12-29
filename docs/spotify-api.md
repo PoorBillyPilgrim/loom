@@ -47,7 +47,7 @@ Since February 2026, artist objects from top artists and search have only `exter
 
 An Exploration looks up each similar artist with `GET /v1/search?q=<name>&type=artist&limit=10`, using the name ListenBrainz gave. It matches only when **exactly one** result has the same tidied name (`artistNameKey` in `src/core/artist-name.ts`: accents, case, punctuation and spaces ignored, `&` and `+` read as "and"). No result, or several with the same name, makes the Recommendation **Not on Spotify**. Loom never picks between them. Artists already in the Listener's Inbox aren't searched again, to spare the shared quota.
 
-## Library (for Keep, #7)
+## Library (Keep)
 
 `GET /v1/me/library/contains?uris=<Spotify URIs>` takes full typed URIs and answers with an array of booleans in the same order, e.g. `?uris=spotify:album:35ePiX5vGMFyRY2x909JRV` → `[true]`.
 
@@ -57,7 +57,9 @@ Since February 2026, Development Mode apps save and follow through one endpoint.
 - URIs go in the query, comma-separated, up to 40. There's no JSON body.
 - A success is a 200 with an empty body.
 
-Unconfirmed: the reference doesn't list `artist` among the URI types `PUT /v1/me/library` accepts, but the [migration guide](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide)'s example saves a `spotify:artist:` URI. Try one live before building Keep on it.
+`PUT /v1/me/library` follows an Artist from a `spotify:artist:` URI, even though the reference doesn't list `artist` among the URI types it accepts. Confirmed live on 2026-12-28: Keep followed the Artist on Spotify. The [migration guide](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide)'s example does the same.
+
+Keep (`src/core/triage.ts`) sends one URI per request. If the follow fails for any reason, the Recommendation stays Kept, is listed under "Not sent to Spotify", and can be retried.
 
 ### Scopes
 

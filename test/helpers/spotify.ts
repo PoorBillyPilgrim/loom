@@ -6,6 +6,7 @@ import { connections } from "@/db/schema";
 import { network } from "../network";
 
 const SEARCH_URL = "https://api.spotify.com/v1/search";
+const LIBRARY_URL = "https://api.spotify.com/v1/me/library";
 
 /** A made-up Spotify ID, readable in test output, e.g. "Sigur Rós" -> "spotify:sigur-rós" */
 export function spotifyIdFor(name: string, nth = 0) {
@@ -63,6 +64,31 @@ export function spotifyArtistSearch(
           items,
         },
       });
+    }),
+  );
+  return log;
+}
+
+export type SpotifyLibraryLog = {
+  requests: { authorization: string | null; uris: string | null }[];
+};
+
+/**
+ * Spotify's save-or-follow endpoint, answering an empty 200 as Spotify does.
+ * `fail` picks requests (0-based) to answer with its response instead.
+ */
+export function spotifyLibrary({
+  fail = () => undefined,
+}: { fail?: (call: number) => Response | undefined } = {}): SpotifyLibraryLog {
+  const log: SpotifyLibraryLog = { requests: [] };
+  network.use(
+    http.put(LIBRARY_URL, ({ request }) => {
+      const call = log.requests.length;
+      log.requests.push({
+        authorization: request.headers.get("Authorization"),
+        uris: new URL(request.url).searchParams.get("uris"),
+      });
+      return fail(call) ?? new HttpResponse(null, { status: 200 });
     }),
   );
   return log;

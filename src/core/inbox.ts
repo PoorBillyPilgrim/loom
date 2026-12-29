@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, type SQL } from "drizzle-orm";
 import type { LoomContext } from "@/core/context";
 import { reasons, recommendations } from "@/db/schema";
 
@@ -18,7 +18,15 @@ export type InboxItem = {
 };
 
 /** The Listener's untriaged Recommendations, most Reasons first, then the most recently suggested */
-export async function inbox(ctx: LoomContext): Promise<InboxItem[]> {
+export function inbox(ctx: LoomContext): Promise<InboxItem[]> {
+  return listRecommendations(ctx, eq(recommendations.triage, "untriaged"));
+}
+
+/** The Listener's Recommendations that match, ranked as the Inbox ranks them */
+export async function listRecommendations(
+  ctx: LoomContext,
+  matching: SQL | undefined,
+): Promise<InboxItem[]> {
   const rows = await ctx.db
     .select({
       mbid: recommendations.mbid,
@@ -31,12 +39,7 @@ export async function inbox(ctx: LoomContext): Promise<InboxItem[]> {
     })
     .from(recommendations)
     .innerJoin(reasons, eq(reasons.recommendationId, recommendations.id))
-    .where(
-      and(
-        eq(recommendations.listenerId, ctx.listenerId),
-        eq(recommendations.triage, "untriaged"),
-      ),
-    )
+    .where(and(eq(recommendations.listenerId, ctx.listenerId), matching))
     .orderBy(desc(reasons.addedAt));
 
   const items = new Map<string, InboxItem>();

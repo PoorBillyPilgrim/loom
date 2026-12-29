@@ -1,12 +1,20 @@
-import { Badge, Card, Group, Stack, Text } from "@mantine/core";
+import { Badge, Button, Card, Group, Stack, Text } from "@mantine/core";
 import type { InboxItem, InboxReason } from "@/core/inbox";
 
 const SOURCE_NAMES: Record<InboxReason["source"], string> = {
   listenbrainz: "ListenBrainz",
 };
 
-/** Recommendations in the order given, each with its Reasons */
-export function InboxList({ items }: { items: InboxItem[] }) {
+/** Recommendations in the order given, each with its Reasons and a way to Keep or Dismiss it */
+export function InboxList({
+  items,
+  onKeep,
+  onDismiss,
+}: {
+  items: InboxItem[];
+  onKeep: (item: InboxItem) => void;
+  onDismiss: (item: InboxItem) => void;
+}) {
   if (items.length === 0) {
     return (
       <Text c="dimmed">
@@ -44,6 +52,14 @@ export function InboxList({ items }: { items: InboxItem[] }) {
               </Text>
             ))}
           </Stack>
+          <Group gap="xs" mt="xs">
+            <Button size="xs" onClick={() => onKeep(item)}>
+              Keep
+            </Button>
+            <Button size="xs" variant="subtle" onClick={() => onDismiss(item)}>
+              Dismiss
+            </Button>
+          </Group>
         </Card>
       ))}
     </Stack>

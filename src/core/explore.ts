@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { LoomContext } from "@/core/context";
 import { LoomError } from "@/core/errors";
 import { chunks } from "@/db/chunks";
@@ -78,7 +78,13 @@ export async function explore(
           addedAt: sql<Date>`${ctx.now.getTime()}`.as("added_at"),
         })
         .from(recommendations)
-        .where(theseRecommendations),
+        // A Kept or Dismissed Artist never comes back, so no Seed adds a Reason to them
+        .where(
+          and(
+            theseRecommendations,
+            notInArray(recommendations.triage, ["kept", "dismissed"]),
+          ),
+        ),
     )
     .onConflictDoNothing()
     .returning({ id: reasons.id });

@@ -14,7 +14,8 @@ export type LoomErrorCode =
   | "listenbrainz_account_not_found"
   | "ollama_unavailable"
   | "musicbrainz_unavailable"
-  | "musicbrainz_no_match";
+  | "musicbrainz_no_match"
+  | "recommendation_not_found";
 
 /** An error the Listener should see a plain message for */
 export class LoomError extends Error {

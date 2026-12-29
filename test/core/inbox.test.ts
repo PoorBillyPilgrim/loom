@@ -1,11 +1,10 @@
 import { env } from "cloudflare:workers";
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { LoomContext } from "@/core/context";
 import { explore } from "@/core/explore";
 import { inbox } from "@/core/inbox";
+import { dismiss } from "@/core/triage";
 import { getDb } from "@/db/client";
-import { recommendations } from "@/db/schema";
 import { insertListener } from "../helpers/auth";
 import {
   listenBrainzSimilarArtists,
@@ -114,11 +113,7 @@ describe("The Inbox", () => {
 
   it("leaves out Recommendations the Listener has triaged", async () => {
     await exploreAs("alice", "Seed A", AT_1);
-    // Triage has no interface until #7
-    await getDb(env)
-      .update(recommendations)
-      .set({ triage: "dismissed" })
-      .where(eq(recommendations.mbid, mbidFor("Xiu Xiu")));
+    await dismiss(context("alice"), mbidFor("Xiu Xiu"));
 
     expect(await names("alice")).toEqual(["Yo La Tengo"]);
   });

@@ -1,31 +1,27 @@
-import { Alert, Container, Stack, Title } from "@mantine/core";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { Container, Stack, Title } from "@mantine/core";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { inboxQuery } from "@/queries/inbox";
-import { InboxList } from "@/ui/InboxList";
+import { inboxQuery, notSentQuery } from "@/queries/inbox";
+import { Inbox } from "@/ui/Inbox";
 
 export const Route = createFileRoute("/_signedIn/inbox")({
   loader: async ({ context }) => {
-    const result = await context.queryClient.query(inboxQuery());
+    const [result] = await Promise.all([
+      context.queryClient.query(inboxQuery()),
+      context.queryClient.query(notSentQuery()),
+    ]);
     if (!result.ok && result.error === "not_signed_in") {
       throw redirect({ to: "/" });
     }
   },
-  component: Inbox,
+  component: InboxPage,
 });
 
-function Inbox() {
-  const { data: result } = useSuspenseQuery(inboxQuery());
-
+function InboxPage() {
   return (
     <Container size="sm" py="xl">
       <Stack gap="md">
         <Title order={1}>Inbox</Title>
-        {result.ok ? (
-          <InboxList items={result.value} />
-        ) : (
-          <Alert color="red">Loading your Inbox failed. Try again.</Alert>
-        )}
+        <Inbox />
       </Stack>
     </Container>
   );
