@@ -66,6 +66,10 @@ _Avoid_: Period, unit
 The second choice in picking a Range: this, counting from the start of the week, month or year, or last, counting back 7, 30 or 365 days from today. All time has no Anchor to choose.
 _Avoid_: Side, rolling, calendar
 
+**Player**:
+Loom's built-in player, on every page, which plays Artists, Albums, and Tracks on Spotify for a Listener with Spotify Premium. Everything it plays is a real Play.
+_Avoid_: Audio player, Spotify player, Now playing
+
 ## Chat
 
 **Chat**:
